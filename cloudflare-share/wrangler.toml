@@ -1,0 +1,33 @@
+# Cloudflare Worker：备份分享码服务
+#
+# 部署：
+#   1) npm i -g wrangler && wrangler login
+#   2) wrangler kv namespace create SHARES        # 把返回的 id 填到下面
+#   3) wrangler secret put CLIENT_HMAC_SECRET     # 与 App 里同一串（可留空=不校验）
+#   3.5) 管理后台密码（二选一，hash 优先）：
+#        wrangler secret put ADMIN_PASSWORD        # 明文
+#        wrangler secret put ADMIN_PASSWORD_SHA256 # echo -n '你的密码' | sha256sum
+#        wrangler secret put ADMIN_SESSION_SECRET  # 建议单独设一串随机值
+#   4) wrangler deploy
+#
+# 绑定自定义域名（推荐）：Cloudflare 面板 → Workers → 该 Worker → Triggers →
+# Add Custom Domain，例如 share.y4cc.cc
+name = "piecework-share"
+main = "src/worker.js"
+compatibility_date = "2025-01-01"
+
+[[kv_namespaces]]
+binding = "SHARES"
+id = "REPLACE_WITH_KV_ID"
+
+[vars]
+# 只允许这些域名的链接（防止被当跳板/放别的东西）
+ALLOWED_HOSTS = "taimg.y4cc.cc"
+# 分享码默认有效期（天）
+DEFAULT_TTL_DAYS = "30"
+# 最多允许多少个分片
+MAX_PARTS = "60"
+# 单个分片上限（字节）——图床限 20MB，这里再收一点
+MAX_PART_BYTES = "20971520"
+# 总大小上限（字节）2GB
+MAX_TOTAL_BYTES = "2147483648"

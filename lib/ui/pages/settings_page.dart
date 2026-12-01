@@ -25,6 +25,8 @@ import '../widgets/device_backup_card.dart';
 import 'ai_settings_page.dart';
 import 'about_page.dart';
 import 'gallery_page.dart';
+import 'share_code_page.dart';
+import 'share_import_page.dart';
 import 'onboarding_page.dart';
 import 'profiles_page.dart';
 import 'webdav_page.dart';
@@ -335,6 +337,25 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
               _sectionTitle('数据', scheme),
               const DeviceBackupCard(),
+              _tile(
+                scheme,
+                icon: Icons.ios_share,
+                title: '生成分享码',
+                subtitle: '换手机 / 给别人：把备份变成一个码',
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(builder: (_) => const ShareCodePage()),
+                ),
+              ),
+              _tile(
+                scheme,
+                icon: Icons.download_for_offline_outlined,
+                title: '导入分享码',
+                subtitle: '输入对方给的码，自动下载合并并还原',
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                      builder: (_) => const ShareImportPage()),
+                ),
+              ),
               const BackupPanel(),
               const SizedBox(height: 8),
               _tile(

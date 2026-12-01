@@ -6,7 +6,7 @@
 library;
 
 /// 版本名（给人看的）
-const String kAppVersionName = '1.5.2';
+const String kAppVersionName = '1.6.0';
 
 /// 版本号（给机器比的，必须单调递增）
 ///
@@ -14,7 +14,7 @@ const String kAppVersionName = '1.5.2';
 /// （armeabi-v7a +1000、arm64-v8a +2000、x86_64 +4000），所以手机里实际装上的
 /// versionCode 是 4001（arm64）。公告清单里的 versionCode 也用**基础号**比较，
 /// 这样无论用户装的是哪个 ABI 都能正确判断「有没有新版本」。
-const int kAppVersionCode = 2039;
+const int kAppVersionCode = 2040;
 
 /// 仓库（公告与更新清单都从这里取）
 const String kRepoOwner = 'xxcyou';
@@ -48,3 +48,26 @@ String accelerateUrl(String url) {
   if (url.startsWith(kGhProxy)) return url;
   return '$kGhProxy$url';
 }
+
+// ───────────────────── 备份分享码 ─────────────────────
+
+/// 分享码服务地址（Cloudflare Worker，见 cloudflare-share/）
+///
+/// 部署好之后把这里改成你的域名，例如 https://share.y4cc.cc
+const String kShareApiBase = 'https://share.y4cc.cc';
+
+/// 创建分享码用的客户端签名密钥（与 Worker 的 CLIENT_HMAC_SECRET 一致）
+///
+/// 留空 = 不签名（Worker 没配 secret 时也能用）。
+/// 注意：这个值编译进 APK，只能挡掉随手扫接口的人，真正的安全靠
+/// 「分享码不可枚举 + 备份本身加密」。
+const String kShareApiHmacSecret = '';
+
+/// 图床：上传接口（POST multipart，字段名 file）
+const String kTaimgUploadUrl = 'https://taimg.y4cc.cc/upload';
+
+/// 图床：文件访问前缀（上传返回 {"src":"/file/xxx"}）
+const String kTaimgFileBase = 'https://taimg.y4cc.cc';
+
+/// 单个分片大小：图床限 20MB，留足余量取 15MB
+const int kShareChunkBytes = 15 * 1024 * 1024;
