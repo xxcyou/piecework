@@ -11,10 +11,10 @@
   "operatingMessage": "",
   "publicNotice": null,
   "latest": {
-    "versionCode": 2040,
-    "versionName": "1.6.0",
+    "versionCode": 2041,
+    "versionName": "1.6.1",
     "apkUrl": "https://github.com/xxcyou/piecework/releases/latest/download/piecework-release.apk",
-    "notes": "· 新增「分享码」：备份 → 一串码 → 新手机输码直接还原\n· 大备份自动切块上传（单块 15MB），下载时校验每块 SHA-256\n· 备份始终加密，图床和服务器都看不到数据",
+    "notes": "· 分享码服务已上线，App 内直接可用（生成 / 导入）",
     "force": false
   }
 }

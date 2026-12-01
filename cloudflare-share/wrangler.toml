@@ -18,7 +18,12 @@ compatibility_date = "2025-01-01"
 
 [[kv_namespaces]]
 binding = "SHARES"
-id = "REPLACE_WITH_KV_ID"
+id = "4921ace8290646ffbd1fa034c27e2c6d"
+
+# 自定义域名（Cloudflare 会自动建 DNS 记录和证书）
+routes = [
+  { pattern = "share.980334400.xyz", custom_domain = true }
+]
 
 [vars]
 # 只允许这些域名的链接（防止被当跳板/放别的东西）
