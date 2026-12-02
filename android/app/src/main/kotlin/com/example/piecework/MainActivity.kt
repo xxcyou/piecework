@@ -320,6 +320,45 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /// 从本地文件流式写入「下载/Piecework」——
+    /// 大备份不再走 MethodChannel 传几十 MB 字节，主线程零拷贝
+    private fun writeBackupFromPath(name: String, path: String, result: MethodChannel.Result) {
+        try {
+            val src = java.io.File(path)
+            if (name.isEmpty() || !src.exists()) {
+                result.error("bad_args", "名字或文件不存在", null)
+                return
+            }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                val resolver = contentResolver
+                backupUri(name)?.let { resolver.delete(it, null, null) }
+                val values = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name)
+                    put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream")
+                    put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "${android.os.Environment.DIRECTORY_DOWNLOADS}/$backupDirName/")
+                    put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)
+                }
+                val uri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: run { result.error("insert_failed", "无法写入下载目录", null); return }
+                resolver.openOutputStream(uri)?.use { out -> src.inputStream().use { it.copyTo(out) } }
+                values.clear()
+                values.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+            } else {
+                @Suppress("DEPRECATION")
+                val dir = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), backupDirName)
+                if (!dir.exists()) dir.mkdirs()
+                val dest = java.io.File(dir, name)
+                src.inputStream().use { i -> dest.outputStream().use { o -> i.copyTo(o) } }
+                android.media.MediaScannerConnection.scanFile(this, arrayOf(dest.absolutePath), null, null)
+            }
+            try { src.delete() } catch (_: Exception) {}
+            result.success(name)
+        } catch (e: Exception) {
+            result.error("write_failed", e.message ?: "写入失败", null)
+        }
+    }
+
     private fun listBackupFiles(result: MethodChannel.Result) {
         try {
             val out = ArrayList<Map<String, Any>>()
@@ -432,6 +471,11 @@ class MainActivity : FlutterActivity() {
                         }
                         "openInstallSettings" -> openInstallSettings(result)
                         "exportApk" -> exportApkToDownloads(
+                            call.argument<String>("path") ?: "",
+                            result,
+                        )
+                        "writeBackupFromPath" -> writeBackupFromPath(
+                            call.argument<String>("name") ?: "",
                             call.argument<String>("path") ?: "",
                             result,
                         )

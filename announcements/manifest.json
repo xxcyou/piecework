@@ -11,10 +11,10 @@
   "operatingMessage": "",
   "publicNotice": null,
   "latest": {
-    "versionCode": 2047,
-    "versionName": "1.6.7",
+    "versionCode": 2048,
+    "versionName": "1.6.8",
     "apkUrl": "https://github.com/xxcyou/piecework/releases/latest/download/piecework-release.apk",
-    "notes": "· 修闪退/无响应（ANR）：备份打包改到后台线程，图片不再二次压缩\n· 备份速度明显变快",
+    "notes": "· 分享/导入秒开，还原不再卡（加解密移到后台线程）\n· 新增大备份流式写入\n· 新增分享码历史（本地，可一键复制）",
     "force": false
   }
 }

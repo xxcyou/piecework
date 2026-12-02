@@ -28,6 +28,7 @@ import 'ai_settings_page.dart';
 import 'about_page.dart';
 import 'gallery_page.dart';
 import 'share_code_page.dart';
+import 'share_history_page.dart';
 import 'share_import_page.dart';
 import 'onboarding_page.dart';
 import 'profiles_page.dart';
@@ -348,6 +349,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 subtitle: '换手机 / 给别人：把备份变成一个码',
                 onTap: () => Navigator.of(context).push<void>(
                   MaterialPageRoute<void>(builder: (_) => const ShareCodePage()),
+                ),
+              ),
+              _tile(
+                scheme,
+                icon: Icons.history,
+                title: '分享码历史',
+                subtitle: '只存本机，忘了复制可以回来找',
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(builder: (_) => const ShareHistoryPage()),
                 ),
               ),
               _tile(

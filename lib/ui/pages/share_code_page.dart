@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
 import '../../data/services/backup_service.dart';
+import '../../data/services/crypto_worker.dart';
 import '../../data/services/secure_backup_service.dart';
 import '../../data/services/share_code_service.dart';
+import '../../data/services/share_history.dart';
 import '../../providers/db_providers.dart';
 import '../widgets/share_widgets.dart';
 
@@ -33,7 +35,8 @@ class _ShareCodePageState extends ConsumerState<ShareCodePage> {
   @override
   void initState() {
     super.initState();
-    _checkSaved();
+    // 首帧渲染完再读配置，别让「点进来」等 I/O
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkSaved());
   }
 
   Future<void> _checkSaved() async {
@@ -70,10 +73,7 @@ class _ShareCodePageState extends ConsumerState<ShareCodePage> {
         if (pw.length < 6) {
           throw const FormatException('密码至少 6 位（恢复时要输同一个）');
         }
-        enc = SecureBackupService.encryptBytes(
-          zip,
-          SecureBackupService.deriveKey(pw),
-        );
+        enc = await encryptInBackground(zip, pw);
       }
 
       // 3) 分片上传 + 换分享码
@@ -88,6 +88,16 @@ class _ShareCodePageState extends ConsumerState<ShareCodePage> {
           });
         },
       );
+      // 记到本地历史（忘了复制还能回来找）
+      await ShareHistoryService.instance.add(ShareHistoryItem(
+        code: created.code,
+        createdAt: DateTime.now(),
+        size: created.size,
+        partCount: created.partCount,
+        note: _noteCtrl.text.trim(),
+        expiresAt: created.expiresAt,
+        deleteToken: created.deleteToken,
+      ));
       if (!mounted) return;
       setState(() {
         _created = created;

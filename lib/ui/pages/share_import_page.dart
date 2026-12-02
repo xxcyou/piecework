@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
 import '../../data/services/backup_service.dart';
+import '../../data/services/crypto_worker.dart';
 import '../../data/services/secure_backup_service.dart';
 import '../../data/services/share_code_service.dart';
+import '../../data/services/share_history.dart';
 import '../../providers/db_providers.dart';
 import '../../providers/chat_providers.dart';
 import '../../providers/records_providers.dart';
@@ -57,6 +59,16 @@ class _ShareImportPageState extends ConsumerState<ShareImportPage> {
     });
     try {
       final m = await ShareCodeService.instance.fetch(code);
+      // 记录到本地历史
+      await ShareHistoryService.instance.add(ShareHistoryItem(
+        code: m.code,
+        createdAt: DateTime.now(),
+        size: m.size,
+        partCount: m.parts.length,
+        note: m.note,
+        expiresAt: m.expiresAt,
+        kind: 'imported',
+      ));
       if (!mounted) return;
       setState(() {
         _manifest = m;
@@ -147,10 +159,8 @@ class _ShareImportPageState extends ConsumerState<ShareImportPage> {
       _stage = '解密并还原…';
     });
     try {
-      final zip = SecureBackupService.decryptBytes(
-        bytes,
-        SecureBackupService.deriveKey(pw),
-      );
+      // PBKDF2 + AES 很吃 CPU，放后台线程（否则点「还原」要卡好几秒）
+      final zip = await decryptInBackground(bytes, pw);
       final report =
           await BackupService(ref.read(isarProvider)).restore(zip);
       // 恢复后把所有相关状态刷新一遍（身份卡/会话/预设/设置）

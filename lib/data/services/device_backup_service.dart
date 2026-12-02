@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
@@ -11,6 +12,8 @@ import 'package:isar_community/isar.dart';
 import 'package:pointycastle/export.dart';
 
 import 'backup_service.dart';
+import 'photo_service.dart';
+import '../db_schemas.dart';
 import 'backup_worker.dart';
 
 /// 免设置的自动备份：**不需要用户做任何配置**。
@@ -67,6 +70,17 @@ class DeviceBackupService {
     final k = derivator.process(Uint8List.fromList(utf8.encode(id)));
     _cachedKey = k;
     return k;
+  }
+
+  /// 用给定密钥加密（isolate 里没有 MethodChannel，密钥必须由外部传进来）
+  static Uint8List encryptWithKey(Uint8List plain, Uint8List key) {
+    final iv = Uint8List.fromList(
+      List<int>.generate(12, (_) => Random.secure().nextInt(256)),
+    );
+    final gcm = GCMBlockCipher(AESEngine())
+      ..init(true, AEADParameters(KeyParameter(key), 128, iv, Uint8List(0)));
+    final enc = gcm.process(plain);
+    return Uint8List.fromList(<int>[..._magic, ...iv, ...enc]);
   }
 
   /// 加密（测试也走它）
@@ -126,6 +140,26 @@ class DeviceBackupService {
     return _stampFile = File(p.join(docs.path, 'device_backup_stamp'));
   }
 
+  /// 全后台备份：zip + AES 都在 isolate 里做，结果写成临时文件；
+  /// 主线程只把文件流式拷进「下载/Piecework」（不再传几十 MB 字节）
+  Future<String?> runFullyInBackground() async {
+    try {
+      final id = await _deviceId();
+      final docs = await getApplicationDocumentsDirectory();
+      final tmp = await Isolate.run(() => _zipEncryptToTemp(docs.path, id));
+      if (tmp == null) return null;
+      final name = _stampName(DateTime.now());
+      await _ch.invokeMethod<String>('writeBackupFromPath', <String, dynamic>{
+        'name': name,
+        'path': tmp,
+      });
+      await _prune();
+      return name;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// 启动时调用：距上次不到 1 小时就直接跳过（连打包都不做）
   Future<String?> run(Isar isar) async {
     try {
@@ -136,15 +170,13 @@ class DeviceBackupService {
           return null;
         }
       }
-      // 打包放后台 isolate，避免启动时卡主线程
-      Uint8List zip;
-      try {
-        final docs = await getApplicationDocumentsDirectory();
-        zip = await buildBackupInBackground(docs.path);
-      } catch (_) {
-        zip = await BackupService(isar).createBackup();
+      // 全后台：打包 + 加密 + 落临时文件都在 isolate 里完成
+      final name = await runFullyInBackground();
+      if (name == null) {
+        // 兜底：主线程老路（慢但不丢备份）
+        final zip = await BackupService(isar).createBackup();
+        return await runWithBytes(zip);
       }
-      final name = await runWithBytes(zip);
       try {
         await f.writeAsString(DateTime.now().toIso8601String(), flush: true);
       } catch (_) {}
@@ -216,4 +248,26 @@ class DeviceBackupFile {
   final String name;
   final int size;
   final DateTime modified;
+}
+
+/// 后台 isolate：打包 → 用设备密钥加密 → 写临时文件 → 返回路径
+Future<String?> _zipEncryptToTemp(String docsPath, String deviceId) async {
+  final isar = await Isar.open(kDbSchemas, directory: docsPath, name: 'piecework');
+  try {
+    PhotoService.instance.prime(Directory(docsPath));
+    final zip = await BackupService(isar).createBackup();
+    final derivator = PBKDF2KeyDerivator(HMac(SHA256Digest(), 64))
+      ..init(Pbkdf2Parameters(
+        Uint8List.fromList(utf8.encode('piecework.device.backup.v1')),
+        60000,
+        32,
+      ));
+    final key = derivator.process(Uint8List.fromList(utf8.encode(deviceId)));
+    final enc = DeviceBackupService.encryptWithKey(zip, key);
+    final f = File(p.join(docsPath, 'device_backup_tmp.pwb'));
+    await f.writeAsBytes(enc, flush: true);
+    return f.path;
+  } finally {
+    await isar.close();
+  }
 }

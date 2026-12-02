@@ -122,7 +122,13 @@ class AutoBackupService {
       if (needDevice) {
         _lastDeviceBackupAt = now;
         try {
-          await DeviceBackupService.instance.runWithBytes(bytes);
+          if (needSecure) {
+            // 已经为加密通道打过包，直接复用（省一次打包）
+            await DeviceBackupService.instance.runWithBytes(bytes);
+          } else {
+            // 全后台：zip + AES 都不占主线程
+            await DeviceBackupService.instance.runFullyInBackground();
+          }
         } catch (_) {
           // 免设置备份失败不该影响加密备份
         }
