@@ -8,7 +8,10 @@ import '../../providers/db_providers.dart';
 /// 「自动备份（免设置）」卡片：不需要用户做任何事，数据一变就备份到
 /// 下载/Piecework/，卸载重装也能恢复。
 class DeviceBackupCard extends ConsumerStatefulWidget {
-  const DeviceBackupCard({super.key});
+  const DeviceBackupCard({super.key, this.embedded = false});
+
+  /// 嵌在「自动备份」大卡片里时不再自己画外框
+  final bool embedded;
 
   @override
   ConsumerState<DeviceBackupCard> createState() => _DeviceBackupCardState();
@@ -81,15 +84,7 @@ class _DeviceBackupCardState extends ConsumerState<DeviceBackupCard> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final latest = _files.isEmpty ? null : _files.first;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.outlineVariant.withAlpha(120)),
-      ),
-      child: Column(
+    final body = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
@@ -141,7 +136,17 @@ class _DeviceBackupCardState extends ConsumerState<DeviceBackupCard> {
             ),
           ],
         ],
+      );
+    if (widget.embedded) return body;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: scheme.outlineVariant.withAlpha(120)),
       ),
+      child: body,
     );
   }
 

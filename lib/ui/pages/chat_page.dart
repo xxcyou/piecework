@@ -48,6 +48,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
 
   /// 当前是否有弹窗在路上
   bool _dialogBusy = false;
+
+  /// 上一次已经安排过检查的「消息指纹」，避免每次重建都排一次
+  /// （流式输出时每秒几十次重建，不挡就会排上万个回调 → 卡顿/闪退）
+  String _dialogChecked = '';
   final TextEditingController _textCtrl = TextEditingController();
   final ScrollController _scrollCtrl = ScrollController();
   final FocusNode _focusNode = FocusNode();
@@ -652,9 +656,17 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     final activeTask = _activeTask(messages);
 
     // 需要用户拍板时**弹窗**，弹完才继续（提问 / 确认写操作）
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _maybeAgentDialog(messages);
-    });
+    // 只在「消息集合真的变了」时安排一次检查
+    final fingerprint = messages.isEmpty
+        ? ''
+        : '${messages.length}:${messages.last.id}:${messages.last.actionJson.length}:'
+            '${messages.last.toolsJson.length}';
+    if (fingerprint != _dialogChecked) {
+      _dialogChecked = fingerprint;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _maybeAgentDialog(messages);
+      });
+    }
 
     return Scaffold(
       appBar: AppBar(

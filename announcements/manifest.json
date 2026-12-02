@@ -11,10 +11,10 @@
   "operatingMessage": "",
   "publicNotice": null,
   "latest": {
-    "versionCode": 2042,
-    "versionName": "1.6.2",
+    "versionCode": 2044,
+    "versionName": "1.6.4",
     "apkUrl": "https://github.com/xxcyou/piecework/releases/latest/download/piecework-release.apk",
-    "notes": "· 修复 AI 提问弹窗重启后重复弹出",
+    "notes": "· 修闪退与卡顿（备份节流、启动延后、弹窗调度防抖）\n· 自动备份合并为一个面板\n· 首次引导第 2 步必须设置完备份才能继续",
     "force": false
   }
 }

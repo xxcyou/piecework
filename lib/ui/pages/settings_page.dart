@@ -21,6 +21,7 @@ import '../../providers/settings_providers.dart';
 import '../../providers/ui_providers.dart';
 import '../../providers/work_mode_provider.dart';
 import '../widgets/ai_lock.dart';
+import '../widgets/auto_backup_panel.dart';
 import '../widgets/device_backup_card.dart';
 import 'ai_settings_page.dart';
 import 'about_page.dart';
@@ -336,7 +337,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ),
 
               _sectionTitle('数据', scheme),
-              const DeviceBackupCard(),
+              const AutoBackupPanel(),
               _tile(
                 scheme,
                 icon: Icons.ios_share,
@@ -356,7 +357,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       builder: (_) => const ShareImportPage()),
                 ),
               ),
-              const BackupPanel(),
               const SizedBox(height: 8),
               _tile(
                 scheme,

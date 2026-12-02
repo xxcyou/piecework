@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/services/secure_backup_service.dart';
 import '../../providers/db_providers.dart';
-import '../widgets/secure_backup_card.dart';
+import 'secure_backup_page.dart';
 
 /// 首次启动的引导（4 步，不能一路跳过）。
 ///
@@ -24,12 +25,31 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   final TextEditingController _mateCtrl = TextEditingController();
   int _page = 0;
 
+  /// 第 2 步（备份）是否已配置完成：必须文件夹 + 密码都设好才能往下走
+  bool _backupReady = false;
+
   @override
   void dispose() {
     _ctrl.dispose();
     _nameCtrl.dispose();
     _mateCtrl.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _checkBackup();
+  }
+
+  /// 备份是否配置完成（选好文件夹 + 设了密码）
+  Future<void> _checkBackup() async {
+    try {
+      final cfg = await SecureBackupService.instance.load();
+      final ready = cfg.ready;
+      if (!mounted) return;
+      if (ready != _backupReady) setState(() => _backupReady = ready);
+    } catch (_) {}
   }
 
   void _go(int page) {
@@ -115,20 +135,24 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                     const SizedBox(width: 8),
                   const Spacer(),
                   FilledButton(
-                    onPressed: () {
-                      if (_page == 3) {
-                        _finish();
-                      } else {
-                        _go(_page + 1);
-                      }
-                    },
+                    onPressed: (_page == 1 && !_backupReady)
+                        ? null
+                        : () {
+                            if (_page == 3) {
+                              _finish();
+                            } else {
+                              _go(_page + 1);
+                            }
+                          },
                     child: Text(
-                      switch (_page) {
-                        0 => '开始',
-                        1 => '好了，下一步',
-                        2 => '下一步',
-                        _ => '开始计件',
-                      },
+                      _page == 1 && !_backupReady
+                          ? '先设置好备份'
+                          : switch (_page) {
+                              0 => '开始',
+                              1 => '好了，下一步',
+                              2 => '下一步',
+                              _ => '开始计件',
+                            },
                     ),
                   ),
                 ],
@@ -198,23 +222,113 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         ],
       );
 
-  // ── 2. 数据安全 ──
+  // ── 2. 数据安全（必须完成）──
   Widget _backupStep(ColorScheme scheme) => ListView(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
         children: <Widget>[
           const Text('先把数据保住',
               style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
-          Text('设置加密备份后，每改一次数据就自动存一份到手机里，'
-              '重装 App 也能恢复。密码自己记住，忘了打不开。',
-              style: TextStyle(
-                  fontSize: 12, height: 1.6, color: scheme.onSurfaceVariant)),
-          const SizedBox(height: 14),
-          const SecureBackupSection(),
+          Text(
+            '这一步必须完成：选好备份文件夹并设置密码，否则不能进入下一步。'
+            '设置好后每改一次数据就自动存一份，重装 App 也能恢复。'
+            '密码自己记住，忘了打不开。',
+            style: TextStyle(
+                fontSize: 12, height: 1.65, color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+            decoration: BoxDecoration(
+              color: (_backupReady ? const Color(0xFF0E9F6E) : scheme.primary)
+                  .withAlpha(12),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: (_backupReady ? const Color(0xFF0E9F6E) : scheme.primary)
+                    .withAlpha(50),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Icon(
+                      _backupReady
+                          ? Icons.verified_rounded
+                          : Icons.shield_outlined,
+                      size: 20,
+                      color: _backupReady
+                          ? const Color(0xFF0E9F6E)
+                          : scheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _backupReady ? '备份已设置好' : '还没设置备份',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: _backupReady
+                              ? const Color(0xFF0E9F6E)
+                              : scheme.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  _backupReady
+                      ? '改数据会自动备份到「下载/Piecework」，你也可以再加一个自定义文件夹。'
+                      : '需要两步：① 选一个文件夹 ② 设置备份密码。两项都完成才能继续。',
+                  style: TextStyle(
+                      fontSize: 11,
+                      height: 1.55,
+                      color: scheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () async {
+                      await Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const SecureBackupPage(),
+                        ),
+                      );
+                      await _checkBackup();
+                    },
+                    icon: const Icon(Icons.settings_outlined, size: 17),
+                    label: Text(_backupReady ? '修改备份设置' : '去设置备份',
+                        style: const TextStyle(fontSize: 12.5)),
+                  ),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 10),
-          Text('不想现在设也可以，之后在「设置 → 备份」里随时能开。',
-              style: TextStyle(
-                  fontSize: 10.5, color: scheme.onSurfaceVariant)),
+          Row(
+            children: <Widget>[
+              Icon(_backupReady ? Icons.check_circle : Icons.error_outline,
+                  size: 14,
+                  color:
+                      _backupReady ? const Color(0xFF0E9F6E) : scheme.error),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  _backupReady
+                      ? '可以继续了'
+                      : '请先选择文件夹并设置备份密码（两项都要）',
+                  style: TextStyle(
+                      fontSize: 11,
+                      color: _backupReady
+                          ? const Color(0xFF0E9F6E)
+                          : scheme.error),
+                ),
+              ),
+            ],
+          ),
         ],
       );
 

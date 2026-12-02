@@ -2,7 +2,11 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'dart:io';
+
 import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:isar_community/isar.dart';
 import 'package:pointycastle/export.dart';
 
@@ -32,6 +36,11 @@ class DeviceBackupService {
   static const int _iterations = 60000;
 
   String? _androidId;
+  Uint8List? _cachedKey;
+
+  /// 启动时最多一个小时做一次（打包很贵，每次冷启动都打包会卡）
+  static const Duration startupInterval = Duration(hours: 1);
+  File? _stampFile;
 
   Future<String> _deviceId() async {
     if (_androidId != null) return _androidId!;
@@ -45,6 +54,8 @@ class DeviceBackupService {
   }
 
   Future<Uint8List> _key() async {
+    final cached = _cachedKey;
+    if (cached != null) return cached;
     final id = await _deviceId();
     final derivator = PBKDF2KeyDerivator(HMac(SHA256Digest(), 64))
       ..init(Pbkdf2Parameters(
@@ -52,7 +63,9 @@ class DeviceBackupService {
         _iterations,
         32,
       ));
-    return derivator.process(Uint8List.fromList(utf8.encode(id)));
+    final k = derivator.process(Uint8List.fromList(utf8.encode(id)));
+    _cachedKey = k;
+    return k;
   }
 
   /// 加密（测试也走它）
@@ -90,10 +103,9 @@ class DeviceBackupService {
 
   String _2(int v) => v.toString().padLeft(2, '0');
 
-  /// 做一次免设置备份，返回文件名（失败返回 null，不打扰用户）
-  Future<String?> run(Isar isar) async {
+  /// 用已经打好的 zip 做一次免设置备份（别的通道已经打过包，别重复打）
+  Future<String?> runWithBytes(Uint8List zip) async {
     try {
-      final zip = await BackupService(isar).createBackup();
       final enc = await encryptBytes(zip);
       final name = _stampName(DateTime.now());
       await _ch.invokeMethod<String>('writeBackup', <String, dynamic>{
@@ -101,6 +113,32 @@ class DeviceBackupService {
         'bytes': enc,
       });
       await _prune();
+      return name;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<File> _stamp() async {
+    if (_stampFile != null) return _stampFile!;
+    final docs = await getApplicationDocumentsDirectory();
+    return _stampFile = File(p.join(docs.path, 'device_backup_stamp'));
+  }
+
+  /// 启动时调用：距上次不到 1 小时就直接跳过（连打包都不做）
+  Future<String?> run(Isar isar) async {
+    try {
+      final f = await _stamp();
+      if (await f.exists()) {
+        final t = DateTime.tryParse((await f.readAsString()).trim());
+        if (t != null && DateTime.now().difference(t) < startupInterval) {
+          return null;
+        }
+      }
+      final name = await runWithBytes(await BackupService(isar).createBackup());
+      try {
+        await f.writeAsString(DateTime.now().toIso8601String(), flush: true);
+      } catch (_) {}
       return name;
     } catch (_) {
       return null;

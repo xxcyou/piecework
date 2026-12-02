@@ -22,11 +22,23 @@ class AutoBackupService {
   static final AutoBackupService instance = AutoBackupService._();
 
   /// 防抖窗口：连续改 10 条只备份一次
-  static const Duration debounce = Duration(seconds: 25);
+  ///
+  /// 打包要读全库 + 全部照片（可能几十 MB），太频繁会把主线程拖死，
+  /// 所以这里放宽到 60 秒，并且整轮备份再限流 60 秒一次。
+  static const Duration debounce = Duration(seconds: 60);
+
+  /// 整轮备份的最小间隔（打包很贵，别连着跑）
+  static const Duration minRunInterval = Duration(seconds: 60);
+  DateTime? _lastRunAt;
 
   Isar? _isar;
   Timer? _timer;
   bool _running = false;
+
+  /// 免设置备份的最小间隔：这类备份很吃 CPU（打包+AES），
+  /// 每改一条就全量打一次包会让界面卡死，所以限流到 10 分钟一次。
+  static const Duration deviceBackupInterval = Duration(minutes: 10);
+  DateTime? _lastDeviceBackupAt;
 
   /// 云备份配置（main() 注入；null = 没开云备份）
   WebDavConfig? _webdav;
@@ -59,16 +71,48 @@ class AutoBackupService {
   ///
   /// 返回写入公共目录的文件名；没配置（没选文件夹 / 没设密码）时返回 null。
   /// 权限失效等异常会抛出来，由调用方决定是提示还是静默。
-  Future<String?> run() async {
+  Future<String?> run({bool force = false}) async {
     final isar = _isar;
     if (isar == null || _running) return null;
-    _running = true;
-    try {
-      // ① 免设置备份（公共目录，卸载重装也在）—— 不依赖任何用户配置
-      await DeviceBackupService.instance.run(isar);
 
+    final now = DateTime.now();
+
+    // 整轮限流：非强制时 60 秒内只跑一次
+    final lastRun = _lastRunAt;
+    if (!force && lastRun != null &&
+        now.difference(lastRun) < minRunInterval) {
+      return null;
+    }
+
+    // 先判断「这一轮到底要不要打包」——
+    // 两个通道都不需要时直接返回，**不打 zip**（打包才是卡顿大头）
+    final lastDev = _lastDeviceBackupAt;
+    final needDevice = lastDev == null ||
+        now.difference(lastDev) >= deviceBackupInterval;
+    final secureCfg = await SecureBackupService.instance.load();
+    final needSecure = secureCfg.ready;
+
+    if (!needDevice && !needSecure) return null;
+
+    _running = true;
+    _lastRunAt = now;
+    try {
+      // 只打包一次，两个通道复用 —— 以前各打一次包，等于双倍开销
       final bytes = await BackupService(isar).createBackup();
-      final name = await SecureBackupService.instance.runAuto(bytes);
+
+      // ① 免设置备份（公共目录，卸载重装也在）—— 不依赖任何用户配置
+      if (needDevice) {
+        _lastDeviceBackupAt = now;
+        try {
+          await DeviceBackupService.instance.runWithBytes(bytes);
+        } catch (_) {
+          // 免设置备份失败不该影响加密备份
+        }
+      }
+
+      final name = needSecure
+          ? await SecureBackupService.instance.runAuto(bytes)
+          : null;
 
       // 本地写完再传云端（失败不影响本地备份）
       final cloud = _webdav;

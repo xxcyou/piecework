@@ -61,8 +61,12 @@ Future<void> main() async {
 
   // 自动备份：数据有变动就防抖备份（防崩溃/误删）
   AutoBackupService.instance.attach(isar);
-  // 免设置备份：启动时先存一份到「下载/Piecework」（用户什么都不用配）
-  unawaited(DeviceBackupService.instance.run(isar));
+  // 免设置备份：启动后延后做（打包+AES 很吃 CPU，不能卡在首帧前）
+  Future<void>.delayed(const Duration(seconds: 8), () async {
+    try {
+      await DeviceBackupService.instance.run(isar);
+    } catch (_) {}
+  });
   // 加密备份（公共目录）需要 Isar 才能打包
   SecureBackupService.instance.attach(isar);
 
