@@ -60,7 +60,7 @@ Future<void> main() async {
   PhotoService.instance.prime(docs);
 
   // 自动备份：数据有变动就防抖备份（防崩溃/误删）
-  AutoBackupService.instance.attach(isar);
+  AutoBackupService.instance.attach(isar, documentsPath: docs.path);
   // 免设置备份：启动后延后做（打包+AES 很吃 CPU，不能卡在首帧前）
   Future<void>.delayed(const Duration(seconds: 8), () async {
     try {

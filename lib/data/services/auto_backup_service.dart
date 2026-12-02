@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:isar_community/isar.dart';
 
 import '../models/app_setting.dart';
 import 'backup_service.dart';
+import 'backup_worker.dart';
 import 'device_backup_service.dart';
 import 'secure_backup_service.dart';
 import 'webdav_service.dart';
@@ -43,7 +45,13 @@ class AutoBackupService {
   /// 云备份配置（main() 注入；null = 没开云备份）
   WebDavConfig? _webdav;
 
-  void attach(Isar isar) => _isar = isar;
+  void attach(Isar isar, {String? documentsPath}) {
+    _isar = isar;
+    _dir = documentsPath;
+  }
+
+  /// 应用文档目录（后台 isolate 里要自己开一次 Isar）
+  String? _dir;
 
   /// 设置变化时更新云备份配置
   void setWebDav(AppSetting? setting) {
@@ -97,8 +105,18 @@ class AutoBackupService {
     _running = true;
     _lastRunAt = now;
     try {
-      // 只打包一次，两个通道复用 —— 以前各打一次包，等于双倍开销
-      final bytes = await BackupService(isar).createBackup();
+      // 只打包一次，两个通道复用；**在后台 isolate 里打**，避免卡主线程（ANR）
+      Uint8List bytes;
+      final dir = _dir;
+      if (dir != null) {
+        try {
+          bytes = await buildBackupInBackground(dir);
+        } catch (_) {
+          bytes = await BackupService(isar).createBackup();
+        }
+      } else {
+        bytes = await BackupService(isar).createBackup();
+      }
 
       // ① 免设置备份（公共目录，卸载重装也在）—— 不依赖任何用户配置
       if (needDevice) {

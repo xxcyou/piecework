@@ -110,7 +110,8 @@ class BackupService {
       final bytes = await PhotoService.instance.bytesOf(r.photoName);
       if (bytes == null) continue;
       archive.addFile(
-        ArchiveFile('photos/${r.photoName}', bytes.length, bytes),
+        ArchiveFile('photos/${r.photoName}', bytes.length, bytes)
+          ..compress = false, // 图片已压缩，再 deflate 只会烧 CPU
       );
     }
 
@@ -123,7 +124,8 @@ class BackupService {
           .bytesOf(c.imageName, sub: PhotoService.chatDir);
       if (bytes == null) continue;
       archive.addFile(
-        ArchiveFile('chat_photos/${c.imageName}', bytes.length, bytes),
+        ArchiveFile('chat_photos/${c.imageName}', bytes.length, bytes)
+          ..compress = false,
       );
     }
 

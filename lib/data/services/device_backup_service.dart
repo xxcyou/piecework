@@ -11,6 +11,7 @@ import 'package:isar_community/isar.dart';
 import 'package:pointycastle/export.dart';
 
 import 'backup_service.dart';
+import 'backup_worker.dart';
 
 /// 免设置的自动备份：**不需要用户做任何配置**。
 ///
@@ -135,7 +136,15 @@ class DeviceBackupService {
           return null;
         }
       }
-      final name = await runWithBytes(await BackupService(isar).createBackup());
+      // 打包放后台 isolate，避免启动时卡主线程
+      Uint8List zip;
+      try {
+        final docs = await getApplicationDocumentsDirectory();
+        zip = await buildBackupInBackground(docs.path);
+      } catch (_) {
+        zip = await BackupService(isar).createBackup();
+      }
+      final name = await runWithBytes(zip);
       try {
         await f.writeAsString(DateTime.now().toIso8601String(), flush: true);
       } catch (_) {}
