@@ -59,11 +59,10 @@ void main() {
     expect(rb.profileId, 7);
   });
 
-  test('设置要备份：工作模式 / 许可码 / WebDAV / 当前身份', () {
+  test('设置要备份：工作模式 / WebDAV / 当前身份（许可码除外）', () {
     final s = AppSetting()
       ..workMode = 1
       ..activeProfileId = 9
-      ..aiLicenseCode = 'LIC-123'
       ..webdavUrl = 'https://dav.example.com/x'
       ..webdavUser = 'u'
       ..webdavPass = 'p'
@@ -74,7 +73,8 @@ void main() {
     );
     expect(back.workMode, 1);
     expect(back.activeProfileId, 9);
-    expect(back.aiLicenseCode, 'LIC-123');
+    // 许可码是设备绑定的：不进备份（由恢复流程保留本机值）
+    expect(back.aiLicenseCode, isEmpty);
     expect(back.webdavUrl, 'https://dav.example.com/x');
     expect(back.webdavEnabled, isTrue);
     expect(back.reportTitle, '我的报表');

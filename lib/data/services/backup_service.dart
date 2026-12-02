@@ -202,7 +202,12 @@ class BackupService {
       final existing = await _isar.appSettings.where().findAll();
       if (existing.isNotEmpty) {
         existing.sort((a, b) => a.id.compareTo(b.id));
-        setting.id = existing.last.id;
+        final cur = existing.last;
+        setting.id = cur.id;
+        // 许可码是设备绑定的：不备份、也不覆盖本机已有的
+        setting.aiLicenseCode = cur.aiLicenseCode;
+      } else {
+        setting.aiLicenseCode = '';
       }
     }
 
@@ -528,7 +533,6 @@ class BackupService {
   static Map<String, dynamic> _settingToJson(AppSetting s) => <String, dynamic>{
         'workMode': s.workMode,
         'activeProfileId': s.activeProfileId,
-        'aiLicenseCode': s.aiLicenseCode,
         'webdavUrl': s.webdavUrl,
         'webdavUser': s.webdavUser,
         'webdavPass': s.webdavPass,
@@ -560,7 +564,6 @@ class BackupService {
     final s = AppSetting();
     s.workMode = _int(m['workMode']);
     s.activeProfileId = _int(m['activeProfileId']);
-    s.aiLicenseCode = _str(m['aiLicenseCode']);
     s.webdavUrl = _str(m['webdavUrl']);
     s.webdavUser = _str(m['webdavUser']);
     s.webdavPass = _str(m['webdavPass']);

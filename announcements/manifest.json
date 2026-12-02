@@ -11,10 +11,10 @@
   "operatingMessage": "",
   "publicNotice": null,
   "latest": {
-    "versionCode": 2045,
-    "versionName": "1.6.5",
+    "versionCode": 2046,
+    "versionName": "1.6.6",
     "apkUrl": "https://github.com/xxcyou/piecework/releases/latest/download/piecework-release.apk",
-    "notes": "· 修还原备份把多个身份卡合并成一个\n· 设置项与会话纳入备份\n· 分享码输入自动大写/分组",
+    "notes": "· 许可码不再纳入备份（设备绑定）；同机还原会保留本机许可码",
     "force": false
   }
 }
