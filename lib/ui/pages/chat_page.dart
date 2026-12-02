@@ -166,26 +166,29 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     if (!mounted || _dialogBusy) return;
     if (messages.isEmpty) return;
 
-    // 从后往前找：最近一条「还没处理过」的、需要用户拍板的 AI 消息
-    ChatMessage? last;
-    Map<String, dynamic>? raw;
-    for (final m in messages.reversed) {
-      if (m.role != 'assistant') continue;
-      if (_dialogShown.contains(m.id)) continue;
-      Map<String, dynamic>? decoded;
-      try {
-        final v = m.toolsJson.isEmpty ? null : jsonDecode(m.toolsJson);
-        if (v is Map) decoded = v.map((k, val) => MapEntry('$k', val));
-      } catch (_) {}
-      final hasAsk = AskPrompt.fromJson(decoded?['ask']) != null;
-      final hasAction = m.actionJson.isNotEmpty;
-      if (hasAsk || hasAction) {
-        last = m;
-        raw = decoded;
-        break;
-      }
+    // 只看「当前还没被回复的最后一条 AI 消息」
+    //
+    // 关键：**不能往历史里翻**。以前从后往前找任何带 ask 的消息，
+    // 结果旧提问永远被翻出来 → 每次重启都弹同一个问题。
+    int lastAssistant = -1;
+    for (var i = messages.length - 1; i >= 0; i--) {
+      final m = messages[i];
+      if (m.role == 'user') break; // 最新的 AI 消息之后已经有人说话了 → 不弹
+      if (lastAssistant < 0 && m.role == 'assistant') lastAssistant = i;
     }
-    if (last == null) return;
+    if (lastAssistant < 0) return;
+
+    final last = messages[lastAssistant];
+    if (_dialogShown.contains(last.id)) return;
+
+    Map<String, dynamic>? raw;
+    try {
+      final v = last.toolsJson.isEmpty ? null : jsonDecode(last.toolsJson);
+      if (v is Map) raw = v.map((k, val) => MapEntry('$k', val));
+    } catch (_) {}
+    final hasAsk = AskPrompt.fromJson(raw?['ask']) != null;
+    final hasAction = last.actionJson.isNotEmpty;
+    if (!hasAsk && !hasAction) return;
 
     // ① 反问：必须回答完才继续
     final ask = AskPrompt.fromJson(raw?['ask']);
@@ -216,6 +219,8 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       );
       _dialogBusy = false;
       if (answer != null && answer.isNotEmpty) {
+        // 先把这个提问从消息里抹掉（落库），重启不会再弹
+        await ref.read(chatProvider.notifier).markAskHandled(last);
         await ref.read(chatProvider.notifier).send(text: answer);
       }
       return;
@@ -273,6 +278,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     _dialogBusy = false;
     if (ok == true) {
       await ref.read(chatProvider.notifier).confirmPending(last);
+    } else {
+      // 用户点了取消：把待确认卡片撤掉（落库），重启不再弹
+      await ref.read(chatProvider.notifier).dismissPending(last);
     }
   }
 

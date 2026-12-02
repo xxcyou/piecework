@@ -682,6 +682,28 @@ ${line('本月', month)}
     );
   }
 
+  /// 把某条消息里的「提问」抹掉并落库 —— 回答过就不该再弹
+  Future<void> markAskHandled(ChatMessage msg) async {
+    try {
+      final raw = _tryDecode(msg.toolsJson);
+      if (raw is! Map) return;
+      final map = raw.map((k, v) => MapEntry('$k', v))..remove('ask');
+      msg.toolsJson = map.isEmpty ? '' : jsonEncode(map);
+      await ref.read(chatRepoProvider).add(msg);
+      _refreshList();
+    } catch (_) {}
+  }
+
+  /// 用户取消了待确认的写操作：撤掉卡片并落库
+  Future<void> dismissPending(ChatMessage msg) async {
+    try {
+      msg.actionJson = '';
+      if (msg.content.trim().isEmpty) msg.content = '已取消';
+      await ref.read(chatRepoProvider).add(msg);
+      _refreshList();
+    } catch (_) {}
+  }
+
   Future<void> confirmPending(ChatMessage msg) async {
     if (ref.read(chatBusyProvider)) return;
 
