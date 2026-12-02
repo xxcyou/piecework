@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piecework/data/services/share_code_service.dart';
+import 'package:piecework/ui/widgets/share_widgets.dart';
 
 /// 分享码：清单解析 / 分片 / 大小校验
 void main() {
@@ -44,6 +45,24 @@ void main() {
       ],
     });
     expect(m!.parts.length, 1);
+  });
+
+  group('分享码输入辅助', () {
+    test('自动大写 + 每 4 位加横杠', () {
+      expect(formatShareCode('ab12cd34ef56gh78'), 'AB12-CD34-EF56-GH78');
+    });
+    test('粘贴带空格/小写也能整理', () {
+      expect(formatShareCode('  3q5t mbfh bmbm 2pmp '), '3Q5T-MBFH-BMBM-2PMP');
+    });
+    test('超过 16 位被截断', () {
+      expect(formatShareCode('A' * 30), 'AAAA-AAAA-AAAA-AAAA');
+    });
+    test('边输边分组（4/8/12 位）', () {
+      expect(formatShareCode('AB'), 'AB');
+      expect(formatShareCode('ABCD'), 'ABCD');
+      expect(formatShareCode('ABCDE'), 'ABCD-E');
+      expect(formatShareCode('ABCDEFGH'), 'ABCD-EFGH');
+    });
   });
 
   test('图床返回解析：Sanyue ImgHub 的 [{src}] 格式', () {

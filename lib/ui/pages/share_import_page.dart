@@ -9,7 +9,11 @@ import '../../data/services/backup_service.dart';
 import '../../data/services/secure_backup_service.dart';
 import '../../data/services/share_code_service.dart';
 import '../../providers/db_providers.dart';
+import '../../providers/chat_providers.dart';
 import '../../providers/records_providers.dart';
+import '../../providers/settings_providers.dart';
+import '../../providers/profile_providers.dart';
+import '../../providers/presets_providers.dart';
 import '../widgets/share_widgets.dart';
 
 /// 导入分享码：查清单 → 下载合并 → 输入密码 → 还原
@@ -149,7 +153,13 @@ class _ShareImportPageState extends ConsumerState<ShareImportPage> {
       );
       final report =
           await BackupService(ref.read(isarProvider)).restore(zip);
+      // 恢复后把所有相关状态刷新一遍（身份卡/会话/预设/设置）
       ref.invalidate(recordsProvider);
+      ref.invalidate(presetsProvider);
+      ref.invalidate(settingsProvider);
+      ref.invalidate(chatProvider);
+      ref.invalidate(profilesProvider);
+      ref.invalidate(sessionsProvider);
       if (!mounted) return;
       setState(() {
         _busy = false;
@@ -200,10 +210,12 @@ class _ShareImportPageState extends ConsumerState<ShareImportPage> {
 
           TextField(
             controller: _codeCtrl,
-            textCapitalization: TextCapitalization.characters,
             enabled: m == null && !_busy,
+            keyboardType: TextInputType.visiblePassword,
+            textCapitalization: TextCapitalization.characters,
+            inputFormatters: const <TextInputFormatter>[ShareCodeFormatter()],
             style: const TextStyle(
-                fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 1.6),
+                fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 2),
             decoration: InputDecoration(
               labelText: '分享码',
               hintText: 'XXXX-XXXX-XXXX-XXXX',
@@ -222,6 +234,11 @@ class _ShareImportPageState extends ConsumerState<ShareImportPage> {
                       },
               ),
             ),
+            onChanged: (v) {
+              // 输满 16 位就自动查询，省得再点一下
+              final n = v.toUpperCase().replaceAll(RegExp(r'[^0-9A-Z]'), '');
+              if (n.length == 16 && !_busy && _manifest == null) _lookup();
+            },
             onSubmitted: (_) => _lookup(),
           ),
           const SizedBox(height: 12),

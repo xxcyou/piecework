@@ -11,10 +11,10 @@
   "operatingMessage": "",
   "publicNotice": null,
   "latest": {
-    "versionCode": 2044,
-    "versionName": "1.6.4",
+    "versionCode": 2045,
+    "versionName": "1.6.5",
     "apkUrl": "https://github.com/xxcyou/piecework/releases/latest/download/piecework-release.apk",
-    "notes": "· 修闪退与卡顿（备份节流、启动延后、弹窗调度防抖）\n· 自动备份合并为一个面板\n· 首次引导第 2 步必须设置完备份才能继续",
+    "notes": "· 修还原备份把多个身份卡合并成一个\n· 设置项与会话纳入备份\n· 分享码输入自动大写/分组",
     "force": false
   }
 }

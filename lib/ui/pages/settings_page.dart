@@ -15,6 +15,7 @@ import '../../providers/chat_providers.dart';
 import '../../providers/db_providers.dart';
 import '../../providers/options_providers.dart';
 import '../../providers/presets_providers.dart';
+import '../../providers/profile_providers.dart';
 import '../../providers/records_providers.dart';
 import '../../providers/license_providers.dart';
 import '../../providers/settings_providers.dart';
@@ -130,6 +131,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       ref.invalidate(presetsProvider);
       ref.invalidate(settingsProvider);
       ref.invalidate(chatProvider);
+      ref.invalidate(profilesProvider);
+      ref.invalidate(sessionsProvider);
       _toast('恢复完成：${report.summary}');
     } catch (e) {
       _toast('恢复失败：$e');

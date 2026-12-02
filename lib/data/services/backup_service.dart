@@ -7,6 +7,7 @@ import 'package:isar_community/isar.dart';
 import '../../core/format.dart';
 import '../models/app_setting.dart';
 import '../models/chat_message.dart';
+import '../models/chat_session.dart';
 import '../models/filter_preset.dart';
 import '../models/option_item.dart';
 import '../models/piece_record.dart';
@@ -63,6 +64,7 @@ class BackupService {
     final options = await _isar.optionItems.where().findAll();
     final presets = await _isar.filterPresets.where().findAll();
     final chats = await _isar.chatMessages.where().findAll();
+    final sessions = await _isar.chatSessions.where().findAll();
     final setting = await _isar.appSettings.where().findFirst();
     final unitItems = await _isar.unitItems.where().findAll();
     final unitRules = await _isar.unitRules.where().findAll();
@@ -79,12 +81,14 @@ class BackupService {
                 'id': p.id,
                 'name': p.name,
                 'colorName': p.colorName,
+                'avatar': p.avatar,
                 'note': p.note,
                 'createdAt': p.createdAt.toIso8601String(),
                 'archived': p.archived,
                 'isDefault': p.isDefault,
               })
           .toList(),
+      'chatSessions': sessions.map(_sessionToJson).toList(),
       'chatMessages': chats.map(_chatToJson).toList(),
       'settings': setting == null ? null : _settingToJson(setting),
       'unitItems': unitItems.map(_unitItemToJson).toList(),
@@ -184,6 +188,8 @@ class BackupService {
     final options = _asList(map['options']).map(_optionFromJson).toList();
     final presets = _asList(map['presets']).map(_presetFromJson).toList();
     final chats = _asList(map['chatMessages']).map(_chatFromJson).toList();
+    final sessions =
+        _asList(map['chatSessions']).map(_sessionFromJson).toList();
     final unitItems = _asList(map['unitItems']).map(_unitItemFromJson).toList();
     final unitRules = _asList(map['unitRules']).map(_unitRuleFromJson).toList();
     final settingJson = map['settings'];
@@ -206,6 +212,7 @@ class BackupService {
       await _isar.optionItems.clear();
       await _isar.filterPresets.clear();
       await _isar.chatMessages.clear();
+      await _isar.chatSessions.clear();
       await _isar.appSettings.clear();
 
       await _isar.unitItems.clear();
@@ -215,6 +222,7 @@ class BackupService {
         final p = Profile()
           ..name = (m['name'] as String?) ?? '我'
           ..colorName = (m['colorName'] as String?) ?? ''
+          ..avatar = (m['avatar'] as String?) ?? ''
           ..note = (m['note'] as String?) ?? ''
           ..createdAt =
               DateTime.tryParse((m['createdAt'] as String?) ?? '') ??
@@ -231,6 +239,7 @@ class BackupService {
       await _isar.unitRules.putAll(unitRules);
       await _isar.optionItems.putAll(options);
       await _isar.filterPresets.putAll(presets);
+      if (sessions.isNotEmpty) await _isar.chatSessions.putAll(sessions);
       await _isar.chatMessages.putAll(chats);
 
       if (setting != null) {
@@ -367,6 +376,7 @@ class BackupService {
 
   static Map<String, dynamic> _recordToJson(PieceRecord r) => <String, dynamic>{
         'id': r.id,
+        'profileId': r.profileId,
         'styleModel': r.styleModel,
         'color': r.color,
         'size': r.size,
@@ -386,6 +396,7 @@ class BackupService {
     final r = PieceRecord();
     final id = _int(m['id']);
     r.id = id == 0 ? Isar.autoIncrement : id;
+    r.profileId = _int(m['profileId']);
     r.styleModel = _str(m['styleModel']);
     r.color = _str(m['color']);
     r.size = _str(m['size']);
@@ -426,6 +437,7 @@ class BackupService {
 
   static Map<String, dynamic> _presetToJson(FilterPreset p) => <String, dynamic>{
         'id': p.id,
+        'profileId': p.profileId,
         'name': p.name,
         'payload': p.payload,
         'createdAt': p.createdAt.toIso8601String(),
@@ -435,14 +447,44 @@ class BackupService {
     final p = FilterPreset();
     final id = _int(m['id']);
     p.id = id == 0 ? Isar.autoIncrement : id;
+    p.profileId = _int(m['profileId']);
     p.name = _str(m['name']);
     p.payload = _str(m['payload']);
     p.createdAt = _date(m['createdAt']);
     return p;
   }
 
+  static Map<String, dynamic> _sessionToJson(ChatSession s) =>
+      <String, dynamic>{
+        'id': s.id,
+        'profileId': s.profileId,
+        'title': s.title,
+        'createdAt': s.createdAt.toIso8601String(),
+        'updatedAt': s.updatedAt.toIso8601String(),
+        'messageCount': s.messageCount,
+        'summary': s.summary,
+        'summaryUpToId': s.summaryUpToId,
+        'compactedCount': s.compactedCount,
+      };
+
+  static ChatSession _sessionFromJson(Map<String, dynamic> m) {
+    final s = ChatSession();
+    final id = _int(m['id']);
+    s.id = id == 0 ? Isar.autoIncrement : id;
+    s.profileId = _int(m['profileId']);
+    s.title = _str(m['title']).isEmpty ? '新对话' : _str(m['title']);
+    s.createdAt = _date(m['createdAt']);
+    s.updatedAt = _dateOrNull(m['updatedAt']) ?? s.createdAt;
+    s.messageCount = _int(m['messageCount']);
+    s.summary = _str(m['summary']);
+    s.summaryUpToId = _int(m['summaryUpToId']);
+    s.compactedCount = _int(m['compactedCount']);
+    return s;
+  }
+
   static Map<String, dynamic> _chatToJson(ChatMessage c) => <String, dynamic>{
         'id': c.id,
+        'profileId': c.profileId,
         'sessionId': c.sessionId,
         'role': c.role,
         'content': c.content,
@@ -464,6 +506,7 @@ class BackupService {
     final c = ChatMessage();
     final id = _int(m['id']);
     c.id = id == 0 ? Isar.autoIncrement : id;
+    c.profileId = _int(m['profileId']);
     c.sessionId = _int(m['sessionId'], 1);
     c.role = _str(m['role']);
     c.content = _str(m['content']);
@@ -483,6 +526,14 @@ class BackupService {
   }
 
   static Map<String, dynamic> _settingToJson(AppSetting s) => <String, dynamic>{
+        'workMode': s.workMode,
+        'activeProfileId': s.activeProfileId,
+        'aiLicenseCode': s.aiLicenseCode,
+        'webdavUrl': s.webdavUrl,
+        'webdavUser': s.webdavUser,
+        'webdavPass': s.webdavPass,
+        'webdavDir': s.webdavDir,
+        'webdavEnabled': s.webdavEnabled,
         'aiBaseUrl': s.aiBaseUrl,
         'aiApiKey': s.aiApiKey,
         'aiModel': s.aiModel,
@@ -507,6 +558,14 @@ class BackupService {
 
   static AppSetting _settingFromJson(Map<String, dynamic> m) {
     final s = AppSetting();
+    s.workMode = _int(m['workMode']);
+    s.activeProfileId = _int(m['activeProfileId']);
+    s.aiLicenseCode = _str(m['aiLicenseCode']);
+    s.webdavUrl = _str(m['webdavUrl']);
+    s.webdavUser = _str(m['webdavUser']);
+    s.webdavPass = _str(m['webdavPass']);
+    s.webdavDir = _str(m['webdavDir']).isEmpty ? s.webdavDir : _str(m['webdavDir']);
+    s.webdavEnabled = m['webdavEnabled'] == true;
     s.aiBaseUrl = _str(m['aiBaseUrl']).isEmpty ? s.aiBaseUrl : _str(m['aiBaseUrl']);
     s.aiApiKey = _str(m['aiApiKey']);
     s.aiModel = _str(m['aiModel']).isEmpty ? s.aiModel : _str(m['aiModel']);
@@ -533,4 +592,24 @@ class BackupService {
         : _str(m['aiBuiltinModelId']);
     return s;
   }
+}
+
+/// 测试用：暴露序列化细节，验证「备份能完整还原」（含身份归属/设置）
+class BackupCodecTestApi {
+  static Map<String, dynamic> recordToJson(PieceRecord r) =>
+      BackupService._recordToJson(r);
+  static PieceRecord recordFromJson(Map<String, dynamic> m) =>
+      BackupService._recordFromJson(m);
+  static Map<String, dynamic> settingToJson(AppSetting s) =>
+      BackupService._settingToJson(s);
+  static AppSetting settingFromJson(Map<String, dynamic> m) =>
+      BackupService._settingFromJson(m);
+  static Map<String, dynamic> sessionToJson(ChatSession s) =>
+      BackupService._sessionToJson(s);
+  static ChatSession sessionFromJson(Map<String, dynamic> m) =>
+      BackupService._sessionFromJson(m);
+  static Map<String, dynamic> presetToJson(FilterPreset p) =>
+      BackupService._presetToJson(p);
+  static FilterPreset presetFromJson(Map<String, dynamic> m) =>
+      BackupService._presetFromJson(m);
 }
