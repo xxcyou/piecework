@@ -93,7 +93,7 @@ class AppSetting {
   String aiProviderId = 'kilo';
 
   /// 内置提供商的模型 id（自定义时留空，用 aiModel）
-  String aiBuiltinModelId = 'nvidia/nemotron-3-ultra-550b-a55b:free';
+  String aiBuiltinModelId = 'reflection/beam-contributor';
 
   /// 思考等级：0=关 1=低 2=中 3=高（对应 reasoning_effort）
   int aiThinkingLevel = 0;

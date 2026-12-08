@@ -120,7 +120,14 @@ class AiProviders {
     signupUrl: 'https://app.kilo.ai/profile',
     note: '免费额度约 200 次/小时，用 GitHub 登录即可领 Key，不需要信用卡。',
     models: <AiModelPreset>[
-      // ── 默认主模型：1M 上下文 + 推理 ──
+      // ── 默认主模型：1M 上下文 + 推理（贡献者免费条款）──
+      AiModelPreset(
+        id: 'reflection/beam-contributor',
+        label: 'Beam 1.0 Contributor',
+        contextWindow: 1048576,
+        supportsThinking: true,
+        note: '默认：1M 上下文、会推理。贡献者条款：提供方可能用对话内容改进模型。',
+      ),
       AiModelPreset(
         id: 'nvidia/nemotron-3-ultra-550b-a55b:free',
         label: 'Nemotron 3 Ultra 550B',
@@ -225,6 +232,5 @@ class AiProviders {
   }
 
   /// 默认主模型
-  static const String defaultModelId =
-      'nvidia/nemotron-3-ultra-550b-a55b:free';
+  static const String defaultModelId = 'reflection/beam-contributor';
 }

@@ -233,6 +233,38 @@ class _AiSettingsPageState extends ConsumerState<AiSettingsPage> {
     }
   }
 
+  /// 下拉可选项：上游目录 + 内置预设 + 当前选中项（并集去重）
+  /// 这样即使上游缓存里暂时没有某个模型，用户已选的模型也不会显示成别的。
+  List<AiModelPreset> _modelOptions(List<AiModelPreset> catalogModels) {
+    final out = <AiModelPreset>[];
+    final seen = <String>{};
+    void add(AiModelPreset m) {
+      if (!seen.add(m.id)) return;
+      out.add(m);
+    }
+
+    // 当前选中的放最前面（显示正确 + 好找）
+    final cur = AiProviders.kilo.modelById(_builtinModelId);
+    if (cur != null) add(cur);
+    for (final m in catalogModels) {
+      add(m);
+    }
+    for (final m in AiProviders.kilo.usableModels) {
+      add(m);
+    }
+    if (cur == null && _builtinModelId.isNotEmpty) {
+      // 内置和上游都没有：给一个占位项，至少让用户看到自己选的是什么
+      add(AiModelPreset(
+        id: _builtinModelId,
+        label: _builtinModelId,
+        contextWindow: 0,
+        supportsThinking: false,
+        note: '这个模型不在当前列表里（可能已下架，或模型目录还是缓存）',
+      ));
+    }
+    return out;
+  }
+
   @override
   Widget build(BuildContext context) {
     final settingsAsync = ref.watch(settingsProvider);
@@ -251,17 +283,12 @@ class _AiSettingsPageState extends ConsumerState<AiSettingsPage> {
         ModelCatalog.fallback(catalogAsync.hasError ? '拉取失败' : null);
     final models = catalog.models;
 
-    // 上游把这个模型下架了 → 自动切到第一个可用，避免选到失效项
-    if (models.isNotEmpty && !models.any((m) => m.id == _builtinModelId)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        final fb = models.first.id;
-        setState(() => _builtinModelId = fb);
-        ref
-            .read(settingsProvider.notifier)
-            .mutate((st) => st.aiBuiltinModelId = fb);
-      });
-    }
+    // 注意：这里**绝不能**自动改写用户选的模型。
+    // 之前版本在上游目录（可能还是 12 小时缓存）里找不到所选 id 时，
+    // 会静默改成 models.first —— 表现就是「选了这个却显示另一个」。
+    // 现在只标记出来，由用户自己决定要不要换。
+    final selectedMissing =
+        models.isNotEmpty && !models.any((m) => m.id == _builtinModelId);
 
     final scheme = Theme.of(context).colorScheme;
 
@@ -467,7 +494,8 @@ class _AiSettingsPageState extends ConsumerState<AiSettingsPage> {
                             labelText: '主模型',
                             isDense: true,
                           ),
-                          items: AiProviders.kilo.usableModels.map((m) {
+                          key: ValueKey<String>('model-$_builtinModelId'),
+                          items: _modelOptions(models).map((m) {
                             final caps = <String>[
                               m.contextLabel,
                               if (m.supportsThinking) '会思考',
@@ -509,6 +537,24 @@ class _AiSettingsPageState extends ConsumerState<AiSettingsPage> {
                                 .mutate((s) => s.aiBuiltinModelId = v);
                           },
                         ),
+                        if (selectedMissing) ...<Widget>[
+                          const SizedBox(height: 4),
+                          Row(
+                            children: <Widget>[
+                              Icon(Icons.info_outline,
+                                  size: 13, color: scheme.onSurfaceVariant),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  '当前模型不在上游目录里（可能已下架或目录是缓存），'
+                                  '已保留你的选择，不会自动改。',
+                                  style: TextStyle(
+                                      fontSize: 10, color: scheme.onSurfaceVariant),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         const SizedBox(height: 8),
                         if (AiProviders.kilo
                                 .modelById(_builtinModelId)
