@@ -1,14 +1,11 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_community/isar.dart';
-import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
-import 'data/models/ai_provider.dart';
 import 'data/models/app_setting.dart';
 import 'data/models/chat_message.dart';
 import 'data/models/chat_session.dart';
@@ -62,9 +59,6 @@ Future<void> main() async {
   // 让照片服务缓存文档目录，列表缩略图才能同步取 File
   PhotoService.instance.prime(docs);
 
-  // 一次性修正：旧版本「模型下拉自动改写」把选择错写成 subq-savant，
-  // 这里只针对这个被污染的值恢复成默认模型；用户自己选过的其它模型不动。
-  await _fixPollutedBuiltinModel(isar, docs);
 
   // 自动备份：数据有变动就防抖备份（防崩溃/误删）
   AutoBackupService.instance.attach(isar, documentsPath: docs.path);
@@ -133,29 +127,4 @@ Future<void> main() async {
       child: const PieceworkApp(),
     ),
   );
-}
-
-
-/// 旧版 bug 会把用户选的模型静默改成 `subquadratic/subq-savant-1.4`。
-/// 只修这一个「污染值」，且只做一次（用文档目录里的标记文件记录）。
-Future<void> _fixPollutedBuiltinModel(Isar isar, Directory docs) async {
-  try {
-    final marker = File(p.join(docs.path, 'ai_model_fix_v3.flag'));
-    if (await marker.exists()) return;
-    // 设置行不一定是 id=1：和 SettingsRepository.ensureRow 一样取最新一条
-    final all = await isar.appSettings.where().findAll();
-    if (all.isEmpty) {
-      await marker.writeAsString(DateTime.now().toIso8601String());
-      return;
-    }
-    all.sort((a, b) => a.id.compareTo(b.id));
-    final setting = all.last;
-    if (setting.aiBuiltinModelId == 'subquadratic/subq-savant-1.4') {
-      await isar.writeTxn(() async {
-        setting.aiBuiltinModelId = AiProviders.defaultModelId;
-        await isar.appSettings.put(setting);
-      });
-    }
-    await marker.writeAsString(DateTime.now().toIso8601String());
-  } catch (_) {}
 }
