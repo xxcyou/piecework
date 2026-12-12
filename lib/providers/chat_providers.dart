@@ -363,6 +363,8 @@ ${line('本月', month)}
 
       // 3. 调模型（流式；内部可能多轮工具调用）
       ref.read(streamingProvider.notifier).state = const StreamingState();
+      // 清掉上一轮的「自动换模型」提示
+      ref.read(aiServiceProvider).lastModelNotice = null;
       final reply = await ref.read(aiServiceProvider).ask(
             config: config,
             history: history,
@@ -428,10 +430,16 @@ ${line('本月', month)}
       }
 
       // 4. 助手消息落库
+      // 模型被自动降级时，明确告诉用户（否则会以为「换模型没生效」）
+      final fallbackNotice = ref.read(aiServiceProvider).lastModelNotice;
+      final shownText = fallbackNotice == null
+          ? reply.text
+          : '⚠️ $fallbackNotice\n\n${reply.text}';
+
       final aiMsg = ChatMessage()..profileId = profileId;
       aiMsg.sessionId = sessionId;
       aiMsg.role = 'assistant';
-      aiMsg.content = reply.text;
+      aiMsg.content = shownText;
       aiMsg.createdAt = DateTime.now();
       aiMsg.reasoning = config.thinkingEnabled ? reply.reasoning : '';
       aiMsg.numberWarning = reply.numberWarning ?? '';

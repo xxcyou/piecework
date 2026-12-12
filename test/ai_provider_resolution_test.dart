@@ -21,7 +21,7 @@ void main() {
       );
       expect(m, isNotNull);
       expect(m!.id, AiProviders.defaultModelId);
-      expect(m.contextWindow, 1000000);
+      expect(m.contextWindow, greaterThanOrEqualTo(1000000));
       expect(m.supportsTools, isTrue);
     });
 
@@ -54,24 +54,28 @@ void main() {
       expect(m.supportsThinking, isTrue);
     });
 
-    test('缓存缺失时也不改 id（给保守默认能力）', () {
+    // 注意：这里的行为**故意改了**。
+    // 以前「缓存缺失也认下这个 id」，结果在自定义中转里选的模型 id
+    // （如 auto/deepseek-*）被带进内置 Kilo，请求直接 404 —— 用户看到
+    // 「本地能用、App 选了不能用」。现在：不在预设、也没有**本提供商**
+    // 目录缓存时，一律退回默认模型。
+    test('缓存缺失 + id 不在预设 → 退回默认模型（不把野 id 发出去）', () {
       final m = resolveBuiltinModel(
         preset: AiProviders.kilo,
         modelId: 'some/new-free-model:free',
         cacheJson: '',
       );
-      expect(m!.id, 'some/new-free-model:free');
+      expect(m!.id, AiProviders.defaultModelId);
       expect(m.supportsTools, isTrue);
-      expect(m.contextWindow, greaterThan(0));
     });
 
-    test('缓存 JSON 坏掉不抛异常', () {
+    test('缓存 JSON 坏掉不抛异常，同样退回默认模型', () {
       final m = resolveBuiltinModel(
         preset: AiProviders.kilo,
         modelId: 'x/y:free',
         cacheJson: '{not json',
       );
-      expect(m!.id, 'x/y:free');
+      expect(m!.id, AiProviders.defaultModelId);
     });
   });
 

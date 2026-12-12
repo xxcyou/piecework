@@ -6,6 +6,7 @@ import 'package:isar_community/isar.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
+import 'data/models/ai_provider.dart';
 import 'data/models/app_setting.dart';
 import 'data/models/chat_message.dart';
 import 'data/models/chat_session.dart';
@@ -94,6 +95,25 @@ Future<void> main() async {
   await UnitRepository(isar).seedDefaults();
   final settingsRepo = SettingsRepository(isar);
   final setting = await settingsRepo.ensureRow();
+
+  // 修历史脏数据：内置提供商的模型 id 若不属于该提供商（多半是之前
+  // 在「自定义中转」下选的），就改回默认模型 —— 否则请求会 404，
+  // 表现为「本地能用、App 选了不能用」。
+  try {
+    final preset =
+        AiProviders.byId(setting.aiProviderId) ?? AiProviders.kilo;
+    final cacheBase = setting.aiModelCacheBase.trim().toLowerCase();
+    final cacheOk = cacheBase.isNotEmpty &&
+        cacheBase.replaceAll(RegExp(r'/+$'), '') ==
+            preset.baseUrl.trim().toLowerCase().replaceAll(RegExp(r'/+$'), '');
+    final known = preset.modelById(setting.aiBuiltinModelId) != null;
+    if (!known && !cacheOk) {
+      setting.aiBuiltinModelId = AiProviders.defaultModelId;
+      await settingsRepo.save(setting);
+    }
+  } catch (_) {
+    // 迁移失败不影响启动
+  }
 
   // 当前身份：没设过 / 指向已删除的身份 → 回到默认身份
   if (setting.activeProfileId == 0 ||

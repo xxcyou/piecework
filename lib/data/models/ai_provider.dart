@@ -120,7 +120,7 @@ class AiProviders {
     signupUrl: 'https://app.kilo.ai/profile',
     note: '免费额度约 200 次/小时，用 GitHub 登录即可领 Key，不需要信用卡。',
     models: <AiModelPreset>[
-      // ── 默认主模型：1M 上下文 + 推理（贡献者免费条款）──
+      // ── 默认主模型：1M 上下文 + 推理（贡献者免费条款，免 Key 可用）──
       AiModelPreset(
         id: 'reflection/beam-contributor',
         label: 'Beam 1.0 Contributor',
@@ -128,12 +128,41 @@ class AiProviders {
         supportsThinking: true,
         note: '默认：1M 上下文、会推理。贡献者条款：提供方可能用对话内容改进模型。',
       ),
+      // ── 网关自动路由：最不容易失效，模型下架时会自动切到这里 ──
+      AiModelPreset(
+        id: 'kilo-auto/free',
+        label: 'Kilo 自动（免费）',
+        contextWindow: 256000,
+        note: '由网关自己挑一个能用的免费模型，不固定',
+      ),
+      AiModelPreset(
+        id: 'kilo-auto/efficient',
+        label: 'Kilo 自动 · 省钱',
+        contextWindow: 1000000,
+        note: '挑最便宜的能干活的模型',
+      ),
+      AiModelPreset(
+        id: 'kilo-auto/balanced',
+        label: 'Kilo 自动 · 均衡',
+        contextWindow: 1000000,
+      ),
+      AiModelPreset(
+        id: 'kilo-auto/frontier',
+        label: 'Kilo 自动 · 最强',
+        contextWindow: 1000000,
+      ),
+      AiModelPreset(
+        id: 'kilo-auto/small',
+        label: 'Kilo 自动 · 小模型',
+        contextWindow: 262144,
+      ),
+      // ── 具体免费模型（2026-12 实测在线）──
       AiModelPreset(
         id: 'nvidia/nemotron-3-ultra-550b-a55b:free',
         label: 'Nemotron 3 Ultra 550B',
         contextWindow: 1000000,
         supportsThinking: true,
-        note: '默认推荐：1M 上下文，会推理，适合查账算数',
+        note: '1M 上下文，会推理，适合查账算数',
       ),
       AiModelPreset(
         id: 'nvidia/nemotron-3.5-super-vl:free',
@@ -159,66 +188,40 @@ class AiProviders {
         note: '小模型里少见的「会推理 + 能看图」',
       ),
       AiModelPreset(
-        id: 'nvidia/nemotron-3-super-120b-a12b:free',
-        label: 'Nemotron 3 Super 120B',
-        contextWindow: 262000,
+        id: 'meta/muse-ember-1.1:free',
+        label: 'Muse Ember 1.1',
+        contextWindow: 1048576,
+        note: '1M 上下文',
+      ),
+      AiModelPreset(
+        id: 'recursive/flint-v1.1:free',
+        label: 'Flint 1.1',
+        contextWindow: 262144,
+      ),
+      AiModelPreset(
+        id: 'scaledown/toolcall:free',
+        label: 'ScaleDown Toolcall',
+        contextWindow: 1000000,
+        note: '专门优化过工具调用',
+      ),
+      AiModelPreset(
+        id: 'meta/muse-spark-1.3-contributor',
+        label: 'Muse Spark 1.3 Contributor',
+        contextWindow: 1048576,
         supportsThinking: true,
       ),
       AiModelPreset(
-        id: 'dots-studio/dots-3-note-preview:free',
-        label: 'Dots 3 Note Preview',
-        contextWindow: 512000,
-        note: '512K 上下文',
+        id: 'upstage/solar-pro-4-contributor',
+        label: 'Solar Pro 4 Contributor',
+        contextWindow: 524288,
       ),
       AiModelPreset(
-        id: 'recursive/flint-v1.0:free',
-        label: 'Flint v1.0',
-        contextWindow: 262000,
+        id: 'reflection/beam-1.0-501b-a23b',
+        label: 'Beam 1.0 501B（需登录）',
+        contextWindow: 1048576,
+        supportsThinking: true,
+        note: '付费/需登录模型：没有 Key 会返回 PAID_MODEL_AUTH_REQUIRED',
       ),
-      AiModelPreset(
-        id: 'xingchen-agi/xing4.0-29b-a4b:free',
-        label: '星尘 4.0 29B',
-        contextWindow: 262000,
-      ),
-      AiModelPreset(
-        id: 'poolside/laguna-s-2.1:free',
-        label: 'Laguna S 2.1',
-        contextWindow: 262000,
-      ),
-      AiModelPreset(
-        id: 'poolside/laguna-xs-2.1:free',
-        label: 'Laguna XS 2.1',
-        contextWindow: 262000,
-        note: '更轻更快',
-      ),
-      AiModelPreset(
-        id: 'cohere/north-mini-code:free',
-        label: 'Cohere North Mini',
-        contextWindow: 256000,
-      ),
-      AiModelPreset(
-        id: 'kilo-auto/free',
-        label: 'Kilo 自动路由',
-        contextWindow: 256000,
-        note: '由网关自己挑模型，不固定',
-      ),
-      AiModelPreset(
-        id: 'reflection/beam-free',
-        label: 'Reflection Beam',
-        contextWindow: 1000000,
-      ),
-      AiModelPreset(
-        id: 'stealth/glyph-cluster',
-        label: 'Glyph Cluster',
-        contextWindow: 256000,
-      ),
-      AiModelPreset(
-        id: 'liquid/lfm-2.5-2.6b:free',
-        label: 'Liquid LFM 2.5 2.6B',
-        contextWindow: 64000,
-        note: '超小模型，只适合简单问答',
-      ),
-      // content-safety 是审核模型，不能当主模型用 —— 故意不列
     ],
   );
 

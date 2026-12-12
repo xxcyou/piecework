@@ -116,10 +116,13 @@ final aiConfigProvider = Provider<AiConfig>((ref) {
 
   // ── 内置提供商：地址/模型/能力全固定，用户只切模型 ──
   final preset = AiProviders.byId(providerId) ?? AiProviders.kilo;
+  final cacheBase = (s?.aiModelCacheBase ?? '').trim();
+  final cacheMatches = cacheBase.isNotEmpty &&
+      _normBase(cacheBase) == _normBase(preset.baseUrl);
   final model = resolveBuiltinModel(
     preset: preset,
     modelId: s?.aiBuiltinModelId ?? '',
-    cacheJson: s?.aiModelCacheJson ?? '',
+    cacheJson: cacheMatches ? (s?.aiModelCacheJson ?? '') : '',
   );
 
   if (model == null) {
@@ -156,6 +159,18 @@ final aiConfigProvider = Provider<AiConfig>((ref) {
   );
 });
 
+/// 地址归一化（去掉末尾斜杠、统一小写），用来判断「缓存是不是同一个接口的」
+String _normBase(String url) {
+  var b = url.trim().toLowerCase();
+  while (b.endsWith('/')) {
+    b = b.substring(0, b.length - 1);
+  }
+  if (b.endsWith('/chat/completions')) {
+    b = b.substring(0, b.length - '/chat/completions'.length);
+  }
+  return b;
+}
+
 /// 解析「内置提供商」当前实际生效的模型。
 ///
 /// 顺序：硬编码预设 → 上游模型目录缓存 → 该提供商第一个可用模型。
@@ -173,7 +188,19 @@ AiModelPreset? resolveBuiltinModel({
     return preset.modelById(AiProviders.defaultModelId) ??
         (preset.usableModels.isEmpty ? null : preset.usableModels.first);
   }
-  return preset.modelById(raw) ?? _resolveCachedModel(cacheJson, raw);
+  final inPreset = preset.modelById(raw);
+  if (inPreset != null) return inPreset;
+
+  // 只接受「该提供商自己的目录」里的 id（cacheJson 由调用方按 baseUrl 校验后传入）
+  if (cacheJson.isNotEmpty) {
+    final cached = _resolveCachedModel(cacheJson, raw);
+    if (cached != null) return cached;
+  }
+
+  // 到这里说明：这个 id 既不在预设里，也不属于当前提供商 ——
+  // 多半是之前在别的提供商（自定义中转）下选的，绝不能发过去
+  return preset.modelById(AiProviders.defaultModelId) ??
+      (preset.usableModels.isEmpty ? null : preset.usableModels.first);
 }
 
 /// 从「上游模型目录缓存」里按 id 找回模型能力。
@@ -202,14 +229,8 @@ AiModelPreset? _resolveCachedModel(String cacheJson, String modelId) {
     }
   }
 
-  return AiModelPreset(
-    id: id,
-    label: id,
-    contextWindow: 128000,
-    supportsTools: true,
-    supportsStream: true,
-    note: '上游目录模型',
-  );
+  // 缓存里没有这个 id → 交给调用方决定（退回默认模型），不要凭空造一个
+  return null;
 }
 
 
@@ -232,11 +253,15 @@ final modelCatalogProvider = FutureProvider<ModelCatalog>((ref) async {
     );
   }
 
-  // 缓存命中
+  // 缓存命中（必须同一个接口地址，否则换提供商后模型会串）
   final cacheAt = setting?.aiModelCacheAt;
   final cacheJson = setting?.aiModelCacheJson ?? '';
+  final cacheBase = (setting?.aiModelCacheBase ?? '').trim();
+  final sameBase = cacheBase.isNotEmpty &&
+      _normBase(cacheBase) == _normBase(config.baseUrl);
   if (cacheJson.isNotEmpty &&
       cacheAt != null &&
+      sameBase &&
       DateTime.now().difference(cacheAt) < ModelCatalogService.ttl) {
     try {
       final raw = jsonDecode(cacheJson);
@@ -269,6 +294,7 @@ final modelCatalogProvider = FutureProvider<ModelCatalog>((ref) async {
       s.aiModelCacheJson =
           jsonEncode(catalog.models.map((m) => m.toJson()).toList());
       s.aiModelCacheAt = catalog.fetchedAt;
+      s.aiModelCacheBase = config.baseUrl;
     });
   }
 
@@ -280,6 +306,7 @@ Future<void> refreshModelCatalog(WidgetRef ref) async {
   await ref.read(settingsProvider.notifier).mutate((s) {
     s.aiModelCacheJson = '';
     s.aiModelCacheAt = null;
+    s.aiModelCacheBase = '';
   });
   ref.invalidate(modelCatalogProvider);
 }

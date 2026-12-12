@@ -87,6 +87,13 @@ class AppSetting {
 
   /// 上游模型列表缓存（JSON）与时间戳
   String aiModelCacheJson = '';
+
+  /// 这份模型目录是**哪个接口地址**拉回来的。
+  ///
+  /// 关键：自定义提供商（比如自己的中转）和内置 Kilo 的模型列表完全不同，
+  /// 共用一份缓存会导致「在 Kilo 下选中了中转站的模型 id」→ 发过去 404，
+  /// 表现就是「本地能用，App 选了不能用」。
+  String aiModelCacheBase = '';
   DateTime? aiModelCacheAt;
 
   /// 提供商 id：'kilo'（内置免费）或 'custom'

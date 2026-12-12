@@ -11,10 +11,10 @@
   "operatingMessage": "",
   "publicNotice": null,
   "latest": {
-    "versionCode": 2048,
-    "versionName": "1.6.8",
+    "versionCode": 2049,
+    "versionName": "1.6.9",
     "apkUrl": "https://github.com/xxcyou/piecework/releases/latest/download/piecework-release.apk",
-    "notes": "· 分享/导入秒开，还原不再卡（加解密移到后台线程）\n· 新增大备份流式写入\n· 新增分享码历史（本地，可一键复制）",
+    "notes": "· 修「本地能用、App 选了不能用」：模型目录按接口地址隔离\n· 内置模型清单刷新为网关现存的 16 个\n· 模型下架自动切兜底模型并提示\n· AI 设置新增「测试连接」",
     "force": false
   }
 }

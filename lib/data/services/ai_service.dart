@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../models/ai_provider.dart';
 import '../models/chat_message.dart';
 import '../models/pending_action.dart';
 import '../models/record_filter.dart';
@@ -60,6 +61,24 @@ class AiConfig {
 
   /// 模型的友好显示名（内置模型有中文/英文短名；自定义模式为空，直接用 id）
   final String modelLabel;
+
+  /// 复制一份、只换模型（自动降级用）
+  AiConfig withModel(String id, {String label = '', int? contextWindow}) =>
+      AiConfig(
+        baseUrl: baseUrl,
+        apiKey: apiKey,
+        model: id,
+        systemPrompt: systemPrompt,
+        visionEnabled: visionEnabled,
+        thinkingLevel: thinkingLevel,
+        contextWindow: contextWindow ?? this.contextWindow,
+        supportsTools: supportsTools,
+        supportsStream: supportsStream,
+        providerName: providerName,
+        requiresApiKey: requiresApiKey,
+        providerId: providerId,
+        modelLabel: label,
+      );
 
   /// 界面上要显示的模型名：优先友好名，没有就退回 id
   String get displayModel =>
@@ -197,6 +216,8 @@ class AiException implements Exception {
 /// * 图片（货物实拍）以 base64 多模态消息发送，但系统提示词禁止识别文字、禁止靠照片猜数字；
 /// * 每轮最多 5 次工具调用，防止模型陷入死循环烧 token。
 class AiService {
+  /// 本轮是否发生过「模型下架 → 自动换模型」，给 UI 提示用
+  String? lastModelNotice;
   AiService({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
@@ -991,6 +1012,7 @@ class AiService {
     void Function(String toolLabel)? onToolName,
     bool Function()? isCancelled,
     required Future<Map<String, dynamic>> Function() fallback,
+    bool allowModelRetry = true,
   }) async {
     final uri = Uri.tryParse(config.chatUrl);
     if (uri == null || !uri.hasScheme) {
@@ -1031,6 +1053,26 @@ class AiService {
 
     if (resp.statusCode < 200 || resp.statusCode >= 300) {
       final body = await resp.stream.bytesToString();
+
+      // 模型被下架 / 无权限 → 自动换一个能用的，别让用户看到「不能访问」
+      if (allowModelRetry && _looksLikeModelError(body)) {
+        final alt = _fallbackModelFor(config);
+        if (alt != null && alt != config.model) {
+          final label = _labelFor(config, alt);
+          lastModelNotice = '模型 ${config.displayModel} 已不可用，'
+              '已自动切换到 $label。可到「AI 设置」里改回来。';
+          return _streamOnce(
+            config.withModel(alt, label: label),
+            payload,
+            onDelta: onDelta,
+            onToolName: onToolName,
+            isCancelled: isCancelled,
+            fallback: fallback,
+            allowModelRetry: false,
+          );
+        }
+      }
+
       // 不支持流式 → 回退整包
       if (resp.statusCode == 400 ||
           resp.statusCode == 422 ||
@@ -1240,6 +1282,44 @@ class AiService {
       throw AiException('接口报错：${_brief(jsonEncode(map['error']))}');
     }
     return map;
+  }
+
+  /// 响应体看起来是「模型不存在 / 没权限用这个模型」吗
+  static bool _looksLikeModelError(String body) {
+    final b = body.toLowerCase();
+    if (b.isEmpty) return false;
+    const keys = <String>[
+      'model_not_found',
+      'model not found',
+      'does not exist',
+      'unknown model',
+      'invalid model',
+      'no such model',
+      'unsupported model',
+      'not available',
+      'model_unavailable',
+      'paid_model_auth_required',
+    ];
+    for (final k in keys) {
+      if (b.contains(k)) return true;
+    }
+    return false;
+  }
+
+  /// 内置 Kilo 的兜底模型：网关自己的自动路由，最不容易失效
+  static String? _fallbackModelFor(AiConfig config) {
+    if (config.providerId != 'kilo') return null;
+    // 已经是兜底模型就不用再换
+    if (config.model == 'kilo-auto/free') return null;
+    return 'kilo-auto/free';
+  }
+
+  static String _labelFor(AiConfig config, String id) {
+    if (config.providerId == 'kilo') {
+      final m = AiProviders.kilo.modelById(id);
+      if (m != null) return m.label;
+    }
+    return id;
   }
 
   String _describeHttpError(int code, String body) {

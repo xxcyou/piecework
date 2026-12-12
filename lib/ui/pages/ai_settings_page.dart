@@ -31,6 +31,8 @@ class _AiSettingsPageState extends ConsumerState<AiSettingsPage> {
   bool _inited = false;
   bool _obscure = true;
   bool _testing = false;
+  String? _testResult;
+  bool _testOk = false;
   int _windowTokens = 8192;
   bool _visionEnabled = false;
   int _thinkingLevel = 0;
@@ -96,6 +98,41 @@ class _AiSettingsPageState extends ConsumerState<AiSettingsPage> {
     _providerId = s.aiProviderId;
     _builtinModelId = s.aiBuiltinModelId;
     setState(() => _inited = true);
+  }
+
+  /// 真的发一次最小请求，把结果（含错误原文）显示出来 ——
+  /// 「本地能用、App 不能用」这种问题，一眼就能看出是网络、Key 还是模型名。
+  Future<void> _testConnection() async {
+    setState(() {
+      _testing = true;
+      _testResult = null;
+    });
+    final config = ref.read(aiConfigProvider);
+    final svc = ref.read(aiServiceProvider);
+    try {
+      if (!config.isConfigured) {
+        setState(() {
+          _testing = false;
+          _testOk = false;
+          _testResult = '配置不完整：${config.providerName} 还缺地址/密钥/模型';
+        });
+        return;
+      }
+      final msg = await svc.ping(config);
+      if (!mounted) return;
+      setState(() {
+        _testing = false;
+        _testOk = true;
+        _testResult = '$msg\n（${config.providerName} · ${config.displayModel}）';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _testing = false;
+        _testOk = false;
+        _testResult = '$e';
+      });
+    }
   }
 
   Future<void> _save() async {
@@ -546,8 +583,8 @@ class _AiSettingsPageState extends ConsumerState<AiSettingsPage> {
                               const SizedBox(width: 4),
                               Expanded(
                                 child: Text(
-                                  '当前模型不在上游目录里（可能已下架或目录是缓存），'
-                                  '已保留你的选择，不会自动改。',
+                                  '这个模型不属于当前提供商（可能是在「自定义」里选的，'
+                                  '或者已下架）。实际请求会用默认模型，请重新选一个。',
                                   style: TextStyle(
                                       fontSize: 10, color: scheme.onSurfaceVariant),
                                 ),
@@ -570,6 +607,34 @@ class _AiSettingsPageState extends ConsumerState<AiSettingsPage> {
                               color: scheme.onSurfaceVariant,
                             ),
                           ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: _testing ? null : () => _testConnection(),
+                            icon: _testing
+                                ? const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2),
+                                  )
+                                : const Icon(Icons.wifi_tethering, size: 16),
+                            label: Text(_testing ? '正在测试…' : '测试连接',
+                                style: const TextStyle(fontSize: 12)),
+                          ),
+                        ),
+                        if (_testResult != null) ...<Widget>[
+                          const SizedBox(height: 6),
+                          Text(
+                            _testResult!,
+                            style: TextStyle(
+                              fontSize: 11,
+                              height: 1.5,
+                              color: _testOk ? scheme.primary : scheme.error,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
