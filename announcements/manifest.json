@@ -11,10 +11,10 @@
   "operatingMessage": "",
   "publicNotice": null,
   "latest": {
-    "versionCode": 2051,
-    "versionName": "1.7.1",
+    "versionCode": 2052,
+    "versionName": "1.7.2",
     "apkUrl": "https://github.com/xxcyou/piecework/releases/latest/download/piecework-release.apk",
-    "notes": "· 新增「扣费」记录（吃饭/材料/其他钱），型号统一记「杂费」\n· 财务模式：实发 = 工资 - 扣费\n· 录入页多了「记一笔扣费」开关",
+    "notes": "· 报表导出图片去掉每条记录的时间（看起来更干净）",
     "force": false
   }
 }

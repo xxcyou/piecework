@@ -627,17 +627,6 @@ class ReportDocument extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: <Widget>[
-                  // 时间精确到分钟，且等宽，竖着扫不会跳
-                  Text(
-                    Fmt.time(r.createdAt),
-                    style: TextStyle(
-                      fontSize: 9 * k,
-                      color: _ink3,
-                      fontFeatures: tabularFigures,
-                      height: 1.3,
-                    ),
-                  ),
-                  SizedBox(width: 6 * k),
                   Expanded(
                     child: Text(
                       r.styleModel.isEmpty ? '（未填型号）' : r.styleModel,
@@ -786,14 +775,7 @@ class ReportDocument extends ConsumerWidget {
             child: Row(
               children: <Widget>[
                 Expanded(
-                  flex: 12,
-                  child: Text(
-                    Fmt.time(g.records[i].createdAt),
-                    style: numStyle.copyWith(color: _ink2),
-                  ),
-                ),
-                Expanded(
-                  flex: 24,
+                  flex: 36,
                   child: Text(
                     g.records[i].styleModel.isEmpty
                         ? '—'
