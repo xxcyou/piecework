@@ -13,6 +13,7 @@ import '../models/pending_action.dart';
 import '../models/piece_record.dart';
 import '../models/record_filter.dart';
 import 'ai_tool_types.dart';
+import 'record_text_parser.dart';
 import 'linux_env_service.dart';
 import 'photo_index_service.dart';
 import 'tool_bridge.dart';
@@ -1410,6 +1411,7 @@ class AiToolExecutor {
     required this.records,
     required this.options,
     this.contextPhotoName = '',
+    this.contextText = '',
     this.profileId = 0,
     this.profileName = '',
   });
@@ -1435,6 +1437,9 @@ class AiToolExecutor {
   /// 本次提问附带的图片文件名（chat_photos 下）。
   /// 用户发图说「记一下…」时，新建的记录会自动关联这张图。
   final String contextPhotoName;
+
+  /// 用户这一句话的原文（确定性解析记录字段用，不依赖模型）
+  final String contextText;
 
   Map<String, List<String>> optionsSnapshot() => <String, List<String>>{
         'styleModels': options[OptionKind.styleModel] ?? const <String>[],
@@ -1925,25 +1930,49 @@ class AiToolExecutor {
         });
       }
     }
+    // 用户原话里能确定的字段（模型常常漏掉型号/码数）
+    final hints = contextText.trim().isEmpty
+        ? const RecordHints()
+        : parseRecordHints(contextText);
+
     if (raw is List) {
       for (final e in raw) {
         if (e is! Map) continue;
         final m = e.map((k, v) => MapEntry(k.toString(), v));
-        final style = (m['style_model'] as String?)?.trim() ?? '';
-        final qty = _optInt(m['quantity']) ?? 0;
+        var style = (m['style_model'] as String?)?.trim() ?? '';
+        if (style.isEmpty) style = hints.styleModel;
+        var color = (m['color'] as String?)?.trim() ?? '';
+        if (color.isEmpty) color = hints.color;
+        var size = (m['size'] as String?)?.trim() ?? '';
+        if (size.isEmpty) size = hints.size;
+        var price = _optDouble(m['unit_price']) ?? 0.0;
+        if (price == 0) price = hints.unitPrice;
+        var unit = (m['unit'] as String?)?.trim() ?? '';
+        if (unit.isEmpty) unit = hints.unit.isEmpty ? '件' : hints.unit;
+        var qty = _optInt(m['quantity']) ?? 0;
+        if (qty <= 0) qty = hints.quantity;
         // 只有数量是硬要求：型号/颜色/码数/单价都可以不知道
         if (qty <= 0) continue;
         // 用户带图说话时，新记录直接关联这张图（默认开启，除非显式 false）
         final wantPhoto = m['attach_photo'] != false && contextPhotoName.isNotEmpty;
+        // 模型常把整句话塞进 note：若 note 就是用户原话（且字段已经拆出来了），
+        // 就不该把整句再当备注存一遍
+        var note = (m['note'] as String?)?.trim() ?? '';
+        final rawText = contextText.trim();
+        if (note.isNotEmpty && rawText.isNotEmpty) {
+          String squash(String v) =>
+              v.toLowerCase().replaceAll(RegExp(r'[\s#，,。.、]+'), '');
+          if (squash(note) == squash(rawText)) note = '';
+        }
         items.add(<String, dynamic>{
           'profileId': profileId,
           'styleModel': style,
-          'color': (m['color'] as String?)?.trim() ?? '',
-          'size': (m['size'] as String?)?.trim() ?? '',
-          'unit': (m['unit'] as String?)?.trim() ?? '件',
+          'color': color,
+          'size': size,
+          'unit': unit,
           'quantity': qty,
-          'unitPrice': _optDouble(m['unit_price']) ?? 0.0,
-          'note': (m['note'] as String?)?.trim() ?? '',
+          'unitPrice': price,
+          'note': note,
           'photoName': wantPhoto ? contextPhotoName : '',
           // 用户说「记一条昨天的」时，模型会带 date
           if (_parseDate(m['date']) != null)

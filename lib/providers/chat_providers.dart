@@ -349,6 +349,8 @@ ${line('本月', month)}
         options: options,
         // 本次带图提问：AI 新建记录时会把这张图关联上
         contextPhotoName: imageName,
+        // 用户原话：模型漏字段时，工具层用规则补齐（型号/码数/单价等）
+        contextText: userText,
         profileId: activeProfile?.id ?? 0,
         profileName: activeProfile?.name ?? '',
       );

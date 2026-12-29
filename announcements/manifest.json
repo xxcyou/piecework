@@ -11,10 +11,10 @@
   "operatingMessage": "",
   "publicNotice": null,
   "latest": {
-    "versionCode": 2049,
-    "versionName": "1.6.9",
+    "versionCode": 2050,
+    "versionName": "1.7.0",
     "apkUrl": "https://github.com/xxcyou/piecework/releases/latest/download/piecework-release.apk",
-    "notes": "· 修「本地能用、App 选了不能用」：模型目录按接口地址隔离\n· 内置模型清单刷新为网关现存的 16 个\n· 模型下架自动切兜底模型并提示\n· AI 设置新增「测试连接」",
+    "notes": "· 修 AI 记记录时型号/码数丢失（整句话塞进备注）\n· 工具层用规则从原话补齐字段，模型漏了也不怕\n· 提示词强调字段各归各位",
     "force": false
   }
 }

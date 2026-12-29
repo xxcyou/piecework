@@ -38,6 +38,13 @@ android {
         }
     }
 
+    // 新版 build-tools 37.0 会让 AGP 的 lint 任务解析版本号失败
+    // （For input string: "37.0"），直接关掉 release 的 lint 检查。
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

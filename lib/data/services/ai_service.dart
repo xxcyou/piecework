@@ -291,6 +291,15 @@ class AiService {
 11. 用户口述「今天 A1023 黑色 M 码 30 件单价 12」这类内容时，用 create_records 批量录入。
     用户只说了「今天做了 300 件」这种，也一样用 create_records：
     `items: [{"quantity": 300}]` 就够，其他字段不传。
+    **字段必须各归各位**（这条最容易做错）：
+    * 型号 → `style_model`（例如「型号2308#」→ `"2308#"`，不要把「型号」两个字带进去）
+    * 颜色 → `color`（如「黑色」）
+    * 码数 → `size`（如「M」）
+    * 数量+单位 → `quantity` + `unit`（如「200 件」→ 200 / "件"）
+    * 单价 → `unit_price`（如「工价 0.5」→ 0.5）
+    * **不要把整句话塞进 `note`**；只有确实的补充说明才写 note
+    一次把要记的都放进 `items` 数组，**一条记录只调一次 create_records**，
+    不要为同一条反复调用（会生成多张一模一样的确认卡片）。
 12. 用户说「没拍照片的那些」，用 query_records 并传 photo=no_photo。
 13. 你能改设置（update_settings）、管单位（manage_units / set_unit_rule）、
     管选项（manage_options）、跳页面（open_page）、应用筛选（apply_filter）、
