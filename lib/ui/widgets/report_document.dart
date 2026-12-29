@@ -56,7 +56,7 @@ class ReportDocument extends ConsumerWidget {
   /// 财务模式：同款汇总成「工资卡」，不带日期明细
   final bool salaryMode;
 
-  int get _totalMilli => records.fold(0, (a, r) => a + r.subtotalMilli);
+  int get _totalMilli => records.fold(0, (a, r) => a + r.signedMilli);
 
   /// 没填单价的条数（金额只是已知部分）
   int get _unpricedCount => records.where((r) => !r.hasPrice).length;
@@ -106,8 +106,13 @@ class ReportDocument extends ConsumerWidget {
   Widget _salarySheet(double k, UnitConverter converter) {
     final groups = groupSalary(records, converter);
     var totalCenti = 0;
+    var expenseMilli = 0;
     for (final r in records) {
-      totalCenti += converter.centiBaseOf(r).toInt();
+      if (r.isExpense) {
+        expenseMilli += r.subtotalMilli;
+      } else {
+        totalCenti += converter.centiBaseOf(r).toInt();
+      }
     }
     return Container(
       color: Colors.white,
@@ -251,11 +256,18 @@ class ReportDocument extends ConsumerWidget {
             ),
             child: Row(
               children: <Widget>[
-                Text('合计',
+                Text(expenseMilli > 0 ? '实发' : '合计',
                     style: TextStyle(
                         fontSize: 12 * k,
                         fontWeight: FontWeight.w700,
                         color: _ink2)),
+                if (expenseMilli > 0) ...<Widget>[
+                  SizedBox(width: 6 * k),
+                  Text(
+                    '（已扣 ¥${Money.format(expenseMilli)}）',
+                    style: TextStyle(fontSize: 10.5 * k, color: _ink3),
+                  ),
+                ],
                 SizedBox(width: 8 * k),
                 Text(
                   '${(totalCenti / 100).toStringAsFixed(totalCenti % 100 == 0 ? 0 : 2)} '
@@ -942,7 +954,7 @@ class _Group {
 
   int get count => records.length;
   int get quantity => records.fold(0, (s, r) => s + r.quantity);
-  int get cents => records.fold(0, (s, r) => s + r.subtotalMilli);
+  int get cents => records.fold(0, (s, r) => s + r.signedMilli);
 
   /// 折算后的基准数量（百分之一）
   int get centiBase => records.fold(0, (s, r) => s + converter.centiBaseOf(r));

@@ -90,12 +90,12 @@ class SelectionSummary {
       var lQty = 0, lCenti = 0, lAmount = 0, lUnpriced = 0, lUnpricedQty = 0;
       final lUnits = <String>{};
       for (final r in list) {
-        lQty += r.quantity;
-        lCenti += converter.centiBaseOf(r).toInt();
+        lQty += r.countQty;
+        if (!r.isExpense) lCenti += converter.centiBaseOf(r).toInt();
         lUnits.add(r.unitOrBase);
         if (r.hasPrice) {
-          lAmount += r.subtotalMilli;
-        } else {
+          lAmount += r.signedMilli;
+        } else if (!r.isExpense) {
           lUnpriced++;
           lUnpricedQty += r.quantity;
         }

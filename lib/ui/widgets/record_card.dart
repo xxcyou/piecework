@@ -109,14 +109,18 @@ class RecordCard extends StatelessWidget {
                         // 没填单价就显示「未计价」，不要甩一个 ¥0.00 让人以为白干
                         Text(
                           record.hasPrice
-                              ? Money.yuan(record.subtotalMilli)
+                              ? (record.isExpense
+                                  ? '-${Money.yuan(record.subtotalMilli)}'
+                                  : Money.yuan(record.subtotalMilli))
                               : '未计价',
                           style: TextStyle(
                             fontSize: record.hasPrice ? 15 : 12,
                             fontWeight: FontWeight.w700,
                             height: 1.2,
                             color: record.hasPrice
-                                ? scheme.primary
+                                ? (record.isExpense
+                                    ? scheme.error
+                                    : scheme.primary)
                                 : scheme.onSurfaceVariant,
                           ),
                         ),
@@ -139,7 +143,13 @@ class RecordCard extends StatelessWidget {
                                     ? Icons.add_circle_outline
                                     : Icons.edit_outlined),
                           ),
-                        if (record.color.isNotEmpty)
+                        if (record.isExpense)
+                          TagChip(
+                            label: '扣费',
+                            dense: true,
+                            color: scheme.error,
+                          )
+                        else if (record.color.isNotEmpty)
                           ColorChip(name: record.color, size: 10)
                         else
                           TagChip(

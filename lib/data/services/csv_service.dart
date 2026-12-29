@@ -23,7 +23,7 @@ class CsvService {
     var totalAmountMilli = 0;
     for (final r in records) {
       totalQty += r.quantity;
-      totalAmountMilli += r.subtotalMilli;
+      totalAmountMilli += r.signedMilli;
       rows.add(<String>[
         Fmt.dateTime(r.createdAt),
         r.styleModel,
@@ -32,7 +32,7 @@ class CsvService {
         r.unitOrBase,
         r.quantity.toString(),
         Money.plain(Money.toMilli(r.unitPrice)),
-        Money.plain(r.subtotalMilli),
+        Money.plain(r.signedMilli),
         r.status.label,
         r.note,
         r.photoName,
@@ -55,7 +55,7 @@ class CsvService {
     for (final d in days) {
       final list = byDay[d]!;
       final qty = list.fold(0, (s, r) => s + r.quantity);
-      final cents = list.fold(0, (s, r) => s + r.subtotalMilli);
+      final cents = list.fold(0, (s, r) => s + r.signedMilli);
       rows.add(<String>[d, '${list.length}', '$qty', Money.plain(cents)]);
     }
 

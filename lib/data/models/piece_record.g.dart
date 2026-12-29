@@ -32,59 +32,64 @@ const PieceRecordSchema = CollectionSchema(
       name: r'deletedAt',
       type: IsarType.dateTime,
     ),
-    r'note': PropertySchema(
+    r'isExpense': PropertySchema(
       id: 3,
+      name: r'isExpense',
+      type: IsarType.bool,
+    ),
+    r'note': PropertySchema(
+      id: 4,
       name: r'note',
       type: IsarType.string,
     ),
     r'photoName': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'photoName',
       type: IsarType.string,
     ),
     r'profileId': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'profileId',
       type: IsarType.long,
     ),
     r'quantity': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'quantity',
       type: IsarType.long,
     ),
     r'reportedAt': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'reportedAt',
       type: IsarType.dateTime,
     ),
     r'size': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'size',
       type: IsarType.string,
     ),
     r'status': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'status',
       type: IsarType.byte,
       enumMap: _PieceRecordstatusEnumValueMap,
     ),
     r'styleModel': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'styleModel',
       type: IsarType.string,
     ),
     r'unit': PropertySchema(
-      id: 11,
+      id: 12,
       name: r'unit',
       type: IsarType.string,
     ),
     r'unitPrice': PropertySchema(
-      id: 12,
+      id: 13,
       name: r'unitPrice',
       type: IsarType.double,
     ),
     r'updatedAt': PropertySchema(
-      id: 13,
+      id: 14,
       name: r'updatedAt',
       type: IsarType.dateTime,
     )
@@ -219,17 +224,18 @@ void _pieceRecordSerialize(
   writer.writeString(offsets[0], object.color);
   writer.writeDateTime(offsets[1], object.createdAt);
   writer.writeDateTime(offsets[2], object.deletedAt);
-  writer.writeString(offsets[3], object.note);
-  writer.writeString(offsets[4], object.photoName);
-  writer.writeLong(offsets[5], object.profileId);
-  writer.writeLong(offsets[6], object.quantity);
-  writer.writeDateTime(offsets[7], object.reportedAt);
-  writer.writeString(offsets[8], object.size);
-  writer.writeByte(offsets[9], object.status.index);
-  writer.writeString(offsets[10], object.styleModel);
-  writer.writeString(offsets[11], object.unit);
-  writer.writeDouble(offsets[12], object.unitPrice);
-  writer.writeDateTime(offsets[13], object.updatedAt);
+  writer.writeBool(offsets[3], object.isExpense);
+  writer.writeString(offsets[4], object.note);
+  writer.writeString(offsets[5], object.photoName);
+  writer.writeLong(offsets[6], object.profileId);
+  writer.writeLong(offsets[7], object.quantity);
+  writer.writeDateTime(offsets[8], object.reportedAt);
+  writer.writeString(offsets[9], object.size);
+  writer.writeByte(offsets[10], object.status.index);
+  writer.writeString(offsets[11], object.styleModel);
+  writer.writeString(offsets[12], object.unit);
+  writer.writeDouble(offsets[13], object.unitPrice);
+  writer.writeDateTime(offsets[14], object.updatedAt);
 }
 
 PieceRecord _pieceRecordDeserialize(
@@ -243,19 +249,20 @@ PieceRecord _pieceRecordDeserialize(
   object.createdAt = reader.readDateTime(offsets[1]);
   object.deletedAt = reader.readDateTimeOrNull(offsets[2]);
   object.id = id;
-  object.note = reader.readString(offsets[3]);
-  object.photoName = reader.readString(offsets[4]);
-  object.profileId = reader.readLong(offsets[5]);
-  object.quantity = reader.readLong(offsets[6]);
-  object.reportedAt = reader.readDateTimeOrNull(offsets[7]);
-  object.size = reader.readString(offsets[8]);
+  object.isExpense = reader.readBool(offsets[3]);
+  object.note = reader.readString(offsets[4]);
+  object.photoName = reader.readString(offsets[5]);
+  object.profileId = reader.readLong(offsets[6]);
+  object.quantity = reader.readLong(offsets[7]);
+  object.reportedAt = reader.readDateTimeOrNull(offsets[8]);
+  object.size = reader.readString(offsets[9]);
   object.status =
-      _PieceRecordstatusValueEnumMap[reader.readByteOrNull(offsets[9])] ??
+      _PieceRecordstatusValueEnumMap[reader.readByteOrNull(offsets[10])] ??
           RecordStatus.pending;
-  object.styleModel = reader.readString(offsets[10]);
-  object.unit = reader.readString(offsets[11]);
-  object.unitPrice = reader.readDouble(offsets[12]);
-  object.updatedAt = reader.readDateTimeOrNull(offsets[13]);
+  object.styleModel = reader.readString(offsets[11]);
+  object.unit = reader.readString(offsets[12]);
+  object.unitPrice = reader.readDouble(offsets[13]);
+  object.updatedAt = reader.readDateTimeOrNull(offsets[14]);
   return object;
 }
 
@@ -273,27 +280,29 @@ P _pieceRecordDeserializeProp<P>(
     case 2:
       return (reader.readDateTimeOrNull(offset)) as P;
     case 3:
-      return (reader.readString(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 4:
       return (reader.readString(offset)) as P;
     case 5:
-      return (reader.readLong(offset)) as P;
+      return (reader.readString(offset)) as P;
     case 6:
       return (reader.readLong(offset)) as P;
     case 7:
-      return (reader.readDateTimeOrNull(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 8:
-      return (reader.readString(offset)) as P;
+      return (reader.readDateTimeOrNull(offset)) as P;
     case 9:
+      return (reader.readString(offset)) as P;
+    case 10:
       return (_PieceRecordstatusValueEnumMap[reader.readByteOrNull(offset)] ??
           RecordStatus.pending) as P;
-    case 10:
-      return (reader.readString(offset)) as P;
     case 11:
       return (reader.readString(offset)) as P;
     case 12:
-      return (reader.readDouble(offset)) as P;
+      return (reader.readString(offset)) as P;
     case 13:
+      return (reader.readDouble(offset)) as P;
+    case 14:
       return (reader.readDateTimeOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -1264,6 +1273,16 @@ extension PieceRecordQueryFilter
         includeLower: includeLower,
         upper: upper,
         includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<PieceRecord, PieceRecord, QAfterFilterCondition>
+      isExpenseEqualTo(bool value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'isExpense',
+        value: value,
       ));
     });
   }
@@ -2357,6 +2376,18 @@ extension PieceRecordQuerySortBy
     });
   }
 
+  QueryBuilder<PieceRecord, PieceRecord, QAfterSortBy> sortByIsExpense() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isExpense', Sort.asc);
+    });
+  }
+
+  QueryBuilder<PieceRecord, PieceRecord, QAfterSortBy> sortByIsExpenseDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isExpense', Sort.desc);
+    });
+  }
+
   QueryBuilder<PieceRecord, PieceRecord, QAfterSortBy> sortByNote() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'note', Sort.asc);
@@ -2540,6 +2571,18 @@ extension PieceRecordQuerySortThenBy
     });
   }
 
+  QueryBuilder<PieceRecord, PieceRecord, QAfterSortBy> thenByIsExpense() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isExpense', Sort.asc);
+    });
+  }
+
+  QueryBuilder<PieceRecord, PieceRecord, QAfterSortBy> thenByIsExpenseDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isExpense', Sort.desc);
+    });
+  }
+
   QueryBuilder<PieceRecord, PieceRecord, QAfterSortBy> thenByNote() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'note', Sort.asc);
@@ -2694,6 +2737,12 @@ extension PieceRecordQueryWhereDistinct
     });
   }
 
+  QueryBuilder<PieceRecord, PieceRecord, QDistinct> distinctByIsExpense() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'isExpense');
+    });
+  }
+
   QueryBuilder<PieceRecord, PieceRecord, QDistinct> distinctByNote(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
@@ -2789,6 +2838,12 @@ extension PieceRecordQueryProperty
   QueryBuilder<PieceRecord, DateTime?, QQueryOperations> deletedAtProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'deletedAt');
+    });
+  }
+
+  QueryBuilder<PieceRecord, bool, QQueryOperations> isExpenseProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'isExpense');
     });
   }
 

@@ -156,10 +156,11 @@ class GroupStat {
 
   void add(PieceRecord r, {UnitConverter converter = UnitConverter.identity}) {
     count++;
-    quantity += r.quantity;
-    amountMilli += r.subtotalMilli;
-    centiBase += converter.centiBaseOf(r);
-    if (!r.hasPrice) {
+    // 扣费记录：不算件数、不算折算数量，金额为负（从工资里扣）
+    quantity += r.countQty;
+    amountMilli += r.signedMilli;
+    if (!r.isExpense) centiBase += converter.centiBaseOf(r);
+    if (!r.hasPrice && !r.isExpense) {
       unpricedCount++;
       unpricedQuantity += r.quantity;
     }
@@ -209,9 +210,9 @@ class QueryEngine {
       var pc = 0;
       final pu = <String>{};
       for (final r in picked) {
-        pq += r.quantity;
-        pa += r.subtotalMilli;
-        pc += converter.centiBaseOf(r);
+        pq += r.countQty;
+        pa += r.signedMilli;
+        if (!r.isExpense) pc += converter.centiBaseOf(r);
         pu.add(r.unitOrBase);
       }
 
@@ -301,14 +302,14 @@ class QueryEngine {
     var pricedCenti = 0;
     final units = <String>{};
     for (final r in list) {
-      qty += r.quantity;
-      amtCents += r.subtotalMilli;
-      final c = converter.centiBaseOf(r);
+      qty += r.countQty;
+      amtCents += r.signedMilli;
+      final c = r.isExpense ? 0 : converter.centiBaseOf(r);
       centi += c;
       units.add(r.unitOrBase);
       if (r.hasPrice) {
         pricedCenti += c;
-      } else {
+      } else if (!r.isExpense) {
         unpricedCount++;
         unpricedQty += r.quantity;
       }

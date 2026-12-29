@@ -58,6 +58,13 @@ class PieceRecord {
   /// 该单位下的单价（元）。单价可精确到 **0.001 元（厘）**，内部按整数厘计算。
   late double unitPrice;
 
+  /// 是否「扣费」记录（吃饭/材料/其他钱）。
+  ///
+  /// 扣费不产生件数、不算型号，金额从工资里**扣掉**：
+  /// 财务模式下 实发 = 工资合计 - 扣费合计。
+  /// 型号统一写「杂费」，方便列表/报表归到一块。
+  bool isExpense = false;
+
   /// 备注，可空
   String note = '';
 
@@ -92,6 +99,19 @@ extension PieceRecordX on PieceRecord {
   /// 单位兜底（兼容加字段之前录入的旧记录）
   String get unitOrBase => unit.trim().isEmpty ? '件' : unit.trim();
 
+  /// 扣费记录的统一型号
+  static const String expenseModel = '杂费';
+
+  /// 是不是扣费记录（旧数据没有这个字段，默认 false）
+  bool get isExpenseRecord => isExpense;
+
+  /// 金额（**带符号**）：扣费为负，正常记录为正。
+  /// 所有「合计/汇总」都应该用这个，而不是 [subtotalMilli]。
+  int get signedMilli => isExpense ? -subtotalMilli : subtotalMilli;
+
+  /// 这条记录算不算「件数」（扣费不算）
+  int get countQty => isExpense ? 0 : quantity;
+
   /// 小计金额（**分**）。
   ///
   /// 财务计算一律走整数分：`10 件 × 12.35` 得到 12350 分，
@@ -106,7 +126,9 @@ extension PieceRecordX on PieceRecord {
   bool get hasPrice => unitPrice > 0;
 
   /// 缺了哪些字段（录入时可能只知道件数/码数）
-  List<String> get missingFields => <String>[
+  List<String> get missingFields => isExpense
+      ? const <String>[]
+      : <String>[
         if (styleModel.trim().isEmpty) 'styleModel',
         if (color.trim().isEmpty) 'color',
         if (size.trim().isEmpty) 'size',

@@ -575,7 +575,8 @@ class AiTools {
         'name': 'create_records',
         'description':
             '批量新建计件记录。用户口述「今天 A1023 黑色 M 码 30 件单价 12」时用。'
-            '同样返回预览，用户确认后才写入。',
+            '同样返回预览，用户确认后才写入。'
+            '扣费（吃饭/材料/其他钱）也用这个工具，传 is_expense=true。',
         'parameters': <String, dynamic>{
           'type': 'object',
           'properties': <String, dynamic>{
@@ -620,6 +621,13 @@ class AiTools {
                         '用户明确说「不要图」时才填 false。',
                   },
                   'note': <String, dynamic>{'type': 'string'},
+                  'is_expense': <String, dynamic>{
+                    'type': 'boolean',
+                    'description':
+                        'true = 这是一笔**扣费**（吃饭钱 / 材料钱 / 其他钱），'
+                        '金额会从工资里扣掉。填了它就不用写型号（自动记「杂费」），'
+                        '数量固定 1，unit_price 填**扣掉的金额**。',
+                  },
                 },
                 // 只要求数量：很多师傅只知道自己做了多少件，
                 // 型号/颜色/码数/单价都可能不知道，留空即可
@@ -1244,6 +1252,13 @@ class AiTools {
                   'unit': <String, dynamic>{'type': 'string'},
                   'unit_price': <String, dynamic>{'type': 'number'},
                   'note': <String, dynamic>{'type': 'string'},
+                  'is_expense': <String, dynamic>{
+                    'type': 'boolean',
+                    'description':
+                        'true = 这是一笔**扣费**（吃饭钱 / 材料钱 / 其他钱），'
+                        '金额会从工资里扣掉。填了它就不用写型号（自动记「杂费」），'
+                        '数量固定 1，unit_price 填**扣掉的金额**。',
+                  },
                 },
                 'required': <String>['quantity'],
               },
@@ -1940,7 +1955,14 @@ class AiToolExecutor {
         if (e is! Map) continue;
         final m = e.map((k, v) => MapEntry(k.toString(), v));
         var style = (m['style_model'] as String?)?.trim() ?? '';
-        if (style.isEmpty) style = hints.styleModel;
+        // 扣费：模型显式标了，或者用户原话明显是「吃饭/材料/其他钱」
+        final isExpense = m['is_expense'] == true ||
+            (style.isEmpty && hints.looksLikeExpense);
+        if (isExpense) {
+          style = PieceRecordX.expenseModel;
+        } else if (style.isEmpty) {
+          style = hints.styleModel;
+        }
         var color = (m['color'] as String?)?.trim() ?? '';
         if (color.isEmpty) color = hints.color;
         var size = (m['size'] as String?)?.trim() ?? '';
@@ -1951,8 +1973,19 @@ class AiToolExecutor {
         if (unit.isEmpty) unit = hints.unit.isEmpty ? '件' : hints.unit;
         var qty = _optInt(m['quantity']) ?? 0;
         if (qty <= 0) qty = hints.quantity;
+        if (isExpense) {
+          // 扣费：数量固定 1 笔，金额放 unit_price
+          qty = 1;
+          price = _optDouble(m['unit_price']) ??
+              _optDouble(m['amount']) ??
+              hints.unitPrice;
+          unit = '笔';
+          color = '';
+          size = '';
+        }
         // 只有数量是硬要求：型号/颜色/码数/单价都可以不知道
-        if (qty <= 0) continue;
+        if (!isExpense && qty <= 0) continue;
+        if (isExpense && price <= 0) continue;
         // 用户带图说话时，新记录直接关联这张图（默认开启，除非显式 false）
         final wantPhoto = m['attach_photo'] != false && contextPhotoName.isNotEmpty;
         // 模型常把整句话塞进 note：若 note 就是用户原话（且字段已经拆出来了），
@@ -1966,6 +1999,7 @@ class AiToolExecutor {
         }
         items.add(<String, dynamic>{
           'profileId': profileId,
+          'isExpense': isExpense,
           'styleModel': style,
           'color': color,
           'size': size,

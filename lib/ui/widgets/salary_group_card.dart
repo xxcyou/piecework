@@ -46,11 +46,15 @@ class SalaryGroupCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    Money.format(group.amountMilli),
+                    group.amountMilli < 0
+                        ? '-${Money.format(-group.amountMilli)}'
+                        : Money.format(group.amountMilli),
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
-                      color: scheme.primary,
+                      color: group.amountMilli < 0
+                          ? scheme.error
+                          : scheme.primary,
                     ),
                   ),
                 ],
@@ -161,6 +165,10 @@ class SalaryTotalBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // 扣费组（金额为负）→ 合计变「实发」
+    final feeMilli = groups
+        .where((g) => g.amountMilli < 0)
+        .fold<int>(0, (s, g) => s - g.amountMilli);
     return Container(
       margin: const EdgeInsets.fromLTRB(14, 2, 14, 8),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -174,7 +182,7 @@ class SalaryTotalBar extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text('合计工资',
+              Text(feeMilli > 0 ? '实发工资（已扣杂费）' : '合计工资',
                   style: TextStyle(
                       fontSize: 11, color: scheme.onSurfaceVariant)),
               const SizedBox(height: 2),
@@ -183,9 +191,15 @@ class SalaryTotalBar extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
-                  color: scheme.primary,
+                  color: totalAmountMilli < 0 ? scheme.error : scheme.primary,
                 ),
               ),
+              if (feeMilli > 0)
+                Text(
+                  '已扣 ${Money.format(feeMilli)}',
+                  style: TextStyle(
+                      fontSize: 10, color: scheme.error),
+                ),
             ],
           ),
           const Spacer(),

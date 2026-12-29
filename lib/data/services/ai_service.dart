@@ -291,6 +291,10 @@ class AiService {
 11. 用户口述「今天 A1023 黑色 M 码 30 件单价 12」这类内容时，用 create_records 批量录入。
     用户只说了「今天做了 300 件」这种，也一样用 create_records：
     `items: [{"quantity": 300}]` 就够，其他字段不传。
+    **扣费记录**（吃饭钱 / 材料钱 / 其他钱）：也用 create_records，
+    传 `is_expense: true` + `unit_price: 金额`（不用写型号，系统会自动记「杂费」）；
+    例：「今天吃饭花了 30」→ `items: [{"is_expense": true, "unit_price": 30}]`。
+    扣费会从工资里扣掉（财务模式 实发 = 工资 - 扣费）。
     **字段必须各归各位**（这条最容易做错）：
     * 型号 → `style_model`（例如「型号2308#」→ `"2308#"`，不要把「型号」两个字带进去）
     * 颜色 → `color`（如「黑色」）

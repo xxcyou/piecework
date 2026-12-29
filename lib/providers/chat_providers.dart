@@ -155,7 +155,7 @@ class ChatNotifier extends AsyncNotifier<List<ChatMessage>> {
       final units = <String>{};
       for (final r in list) {
         qty += r.quantity;
-        amt += r.subtotalMilli;
+        amt += r.signedMilli;
         centi += converter.centiBaseOf(r).toInt();
         units.add(r.unitOrBase);
       }
@@ -808,6 +808,7 @@ ${line('本月', month)}
             final r = PieceRecord();
             // 身份卡：优先用工具给的（AI 创建时已带上当前身份），否则用当前身份
             r.profileId = (item['profileId'] as num?)?.toInt() ?? profileId;
+            r.isExpense = item['isExpense'] == true;
             r.styleModel = (item['styleModel'] as String?) ?? '';
             r.color = (item['color'] as String?) ?? '';
             r.size = (item['size'] as String?) ?? '';

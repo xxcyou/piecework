@@ -11,10 +11,10 @@
   "operatingMessage": "",
   "publicNotice": null,
   "latest": {
-    "versionCode": 2050,
-    "versionName": "1.7.0",
+    "versionCode": 2051,
+    "versionName": "1.7.1",
     "apkUrl": "https://github.com/xxcyou/piecework/releases/latest/download/piecework-release.apk",
-    "notes": "· 修 AI 记记录时型号/码数丢失（整句话塞进备注）\n· 工具层用规则从原话补齐字段，模型漏了也不怕\n· 提示词强调字段各归各位",
+    "notes": "· 新增「扣费」记录（吃饭/材料/其他钱），型号统一记「杂费」\n· 财务模式：实发 = 工资 - 扣费\n· 录入页多了「记一笔扣费」开关",
     "force": false
   }
 }

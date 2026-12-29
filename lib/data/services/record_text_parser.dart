@@ -24,6 +24,12 @@ class RecordHints {
   final String unit;
   final String note;
 
+  /// 看起来像扣费（吃饭/材料/车费…）—— 规则兜底，模型忘了标 is_expense 也能认出来
+  bool get looksLikeExpense => RegExp(
+        r'吃饭|饭钱|餐费|伙食|材料|材料钱|车费|运费|住宿|房租|水电|'
+        r'扣费|杂费|其他钱|花(?:了|费)|买(?:了|材料)?',
+      ).hasMatch(note);
+
   bool get isEmpty =>
       styleModel.isEmpty &&
       color.isEmpty &&

@@ -64,9 +64,9 @@ List<SalaryGroup> groupSalary(
     final units = <String>{};
     final prices = <double>{};
     for (final r in list) {
-      qty += r.quantity;
-      centi += converter.centiBaseOf(r).toInt();
-      amount += r.subtotalMilli;
+      qty += r.countQty;
+      if (!r.isExpense) centi += converter.centiBaseOf(r).toInt();
+      amount += r.signedMilli;
       units.add(r.unitOrBase);
       if (r.hasPrice) prices.add(r.unitPrice);
     }

@@ -49,6 +49,9 @@ class _RecordEditPageState extends ConsumerState<RecordEditPage> {
 
   PieceRecord? _existing;
   String _unit = '件';
+
+  /// 这条是不是「扣费」（吃饭/材料/其他钱）—— 金额从工资里扣
+  bool _isExpense = false;
   String _photoName = '';
   Uint8List? _pendingBytes;
   bool _loading = true;
@@ -114,6 +117,7 @@ class _RecordEditPageState extends ConsumerState<RecordEditPage> {
       _styleCtrl.text = src.styleModel;
       _colorCtrl.text = src.color;
       _sizeCtrl.text = src.size;
+      _isExpense = src.isExpense;
       _qtyCtrl.text = src.quantity.toString();
       _priceCtrl.text = src.unitPrice == 0
           ? ''
@@ -146,6 +150,7 @@ class _RecordEditPageState extends ConsumerState<RecordEditPage> {
       _styleCtrl.text = record.styleModel;
       _colorCtrl.text = record.color;
       _sizeCtrl.text = record.size;
+      _isExpense = record.isExpense;
       _qtyCtrl.text = record.quantity.toString();
       // 单价可能精确到 0.001，用 Money.plain 保留厘位（0.001 不能被显示成 0.00）
       _priceCtrl.text = record.unitPrice == 0
@@ -214,7 +219,12 @@ class _RecordEditPageState extends ConsumerState<RecordEditPage> {
 
     // 只要求数量：很多师傅只知道做了多少件，型号/颜色/码数/单价都可能不知道，
     // 这些一律允许留空，以后能补就补（列表里能看到「缺信息」并筛选出来）。
-    if (_qty <= 0) {
+    if (_isExpense) {
+      if (_price <= 0) {
+        _toast('扣费金额要大于 0');
+        return;
+      }
+    } else if (_qty <= 0) {
       _toast('数量要大于 0');
       return;
     }
@@ -251,11 +261,21 @@ class _RecordEditPageState extends ConsumerState<RecordEditPage> {
       if (_existing == null) {
         record.profileId = ref.read(activeProfileIdProvider);
       }
-      record.styleModel = style;
-      record.color = color;
-      record.size = size;
-      record.quantity = _qty;
-      record.unitPrice = _price;
+      record.isExpense = _isExpense;
+      if (_isExpense) {
+        record.styleModel = PieceRecordX.expenseModel;
+        record.color = '';
+        record.size = '';
+        record.quantity = 1;
+        record.unit = '笔';
+        record.unitPrice = _price;
+      } else {
+        record.styleModel = style;
+        record.color = color;
+        record.size = size;
+        record.quantity = _qty;
+        record.unitPrice = _price;
+      }
       record.note = note;
       record.unit = _unit;
       record.photoName = finalName;
@@ -741,6 +761,61 @@ class _RecordEditPageState extends ConsumerState<RecordEditPage> {
               ],
             ),
           ),
+          // 扣费（杂费）开关：吃饭/材料/其他钱，金额从工资里扣
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+            decoration: BoxDecoration(
+              color: (_isExpense ? scheme.error : scheme.primary)
+                  .withAlpha(10),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: (_isExpense ? scheme.error : scheme.outlineVariant)
+                    .withAlpha(70),
+              ),
+            ),
+            child: Row(
+              children: <Widget>[
+                Icon(
+                  _isExpense
+                      ? Icons.remove_circle_outline
+                      : Icons.add_circle_outline,
+                  size: 17,
+                  color: _isExpense ? scheme.error : scheme.primary,
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        _isExpense ? '扣费记录（杂费）' : '记一笔扣费（杂费）',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: _isExpense ? scheme.error : scheme.onSurface,
+                        ),
+                      ),
+                      Text(
+                        _isExpense
+                            ? '型号统一记「杂费」，金额会从工资里扣除'
+                            : '吃饭、材料、其他钱 —— 打开后只填金额',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  value: _isExpense,
+                  onChanged: (v) => setState(() => _isExpense = v),
+                ),
+              ],
+            ),
+          ),
+          if (!_isExpense)
           SuggestField(
             controller: _styleCtrl,
             label: '款式型号（选填）',
@@ -750,6 +825,7 @@ class _RecordEditPageState extends ConsumerState<RecordEditPage> {
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 12),
+          if (!_isExpense)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -803,6 +879,7 @@ class _RecordEditPageState extends ConsumerState<RecordEditPage> {
           ),
           const SizedBox(height: 12),
           // 计量单位：件 / 片 / 打 …（设置页可增删）
+          if (!_isExpense)
           Row(
             children: <Widget>[
               Text(
@@ -860,6 +937,24 @@ class _RecordEditPageState extends ConsumerState<RecordEditPage> {
             ),
           ],
           const SizedBox(height: 12),
+          if (_isExpense)
+            TextField(
+              controller: _priceCtrl,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: <TextInputFormatter>[
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+              ],
+              decoration: const InputDecoration(
+                labelText: '扣费金额 *',
+                hintText: '例如 30（吃饭钱）',
+                prefixText: '¥ ',
+                helperText: '这笔钱会从工资里扣掉',
+                helperMaxLines: 1,
+              ),
+              onChanged: (_) => setState(() {}),
+            )
+          else
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -929,9 +1024,11 @@ class _RecordEditPageState extends ConsumerState<RecordEditPage> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              _priceFilled
-                  ? '$_qty $_unit × ¥${Money.plain(Money.toMilli(_price))}'
-                  : '$_qty $_unit · 未填单价',
+              _isExpense
+                  ? '扣费（从工资里扣）'
+                  : (_priceFilled
+                      ? '$_qty $_unit × ¥${Money.plain(Money.toMilli(_price))}'
+                      : '$_qty $_unit · 未填单价'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
@@ -939,11 +1036,15 @@ class _RecordEditPageState extends ConsumerState<RecordEditPage> {
           ),
           const SizedBox(width: 8),
           Text(
-            _priceFilled ? Money.yuan(_subtotalMilli) : '待结算',
+            _isExpense
+                ? (_price > 0 ? '-${Money.yuan(Money.toMilli(_price))}' : '—')
+                : (_priceFilled ? Money.yuan(_subtotalMilli) : '待结算'),
             style: TextStyle(
               fontSize: _priceFilled ? 20 : 14,
               fontWeight: FontWeight.w800,
-              color: _priceFilled ? scheme.primary : scheme.onSurfaceVariant,
+              color: _priceFilled
+                  ? (_isExpense ? scheme.error : scheme.primary)
+                  : scheme.onSurfaceVariant,
               fontFeatures: tabularFigures,
             ),
           ),
