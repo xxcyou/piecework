@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models/unit_item.dart';
 import '../data/models/unit_rule.dart';
-import '../data/services/unit_converter.dart';
+import '../domain/unit_converter.dart';
 import 'db_providers.dart';
 
 /// 单位配置快照

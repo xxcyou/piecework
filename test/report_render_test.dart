@@ -10,7 +10,7 @@ import 'package:piecework/core/theme.dart';
 import 'package:piecework/data/models/piece_record.dart';
 import 'package:piecework/data/models/record_filter.dart';
 import 'package:piecework/data/models/unit_rule.dart';
-import 'package:piecework/data/services/unit_converter.dart';
+import 'package:piecework/domain/unit_converter.dart';
 import 'package:piecework/providers/units_providers.dart';
 import 'package:piecework/ui/widgets/report_document.dart';
 

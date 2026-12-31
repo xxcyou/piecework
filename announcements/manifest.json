@@ -11,10 +11,10 @@
   "operatingMessage": "",
   "publicNotice": null,
   "latest": {
-    "versionCode": 2052,
-    "versionName": "1.7.2",
+    "versionCode": 2053,
+    "versionName": "1.7.3",
     "apkUrl": "https://github.com/xxcyou/piecework/releases/latest/download/piecework-release.apk",
-    "notes": "· 报表导出图片去掉每条记录的时间（看起来更干净）",
+    "notes": "· 架构分层解耦（domain 层 / AppNavigator 跳转契约 / 打破 provider 循环）\n· 修撤销/复制时扣费标记丢失",
     "force": false
   }
 }

@@ -1,4 +1,4 @@
-import '../models/piece_record.dart';
+import '../data/models/piece_record.dart';
 import 'unit_converter.dart';
 
 /// 一条分组小计（型号+颜色+码数相同的记录合并成一行）

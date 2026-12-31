@@ -14,7 +14,6 @@ import 'package:pointycastle/export.dart';
 import 'backup_service.dart';
 import 'photo_service.dart';
 import '../db_schemas.dart';
-import 'backup_worker.dart';
 
 /// 免设置的自动备份：**不需要用户做任何配置**。
 ///

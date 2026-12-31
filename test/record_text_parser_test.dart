@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:piecework/data/services/record_text_parser.dart';
+import 'package:piecework/domain/record_text_parser.dart';
 
 /// 口述文本解析（不依赖模型，规则确定性）
 void main() {

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piecework/data/models/piece_record.dart';
 import 'package:piecework/data/models/unit_rule.dart';
-import 'package:piecework/data/services/salary_summary.dart';
-import 'package:piecework/data/services/unit_converter.dart';
+import 'package:piecework/domain/salary_summary.dart';
+import 'package:piecework/domain/unit_converter.dart';
 
 /// 财务模式：同款自动汇总
 void main() {

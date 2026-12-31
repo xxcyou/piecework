@@ -13,13 +13,13 @@ import '../models/pending_action.dart';
 import '../models/piece_record.dart';
 import '../models/record_filter.dart';
 import 'ai_tool_types.dart';
-import 'record_text_parser.dart';
+import '../../domain/record_text_parser.dart';
 import 'linux_env_service.dart';
 import 'photo_index_service.dart';
 import 'tool_bridge.dart';
-import 'query_engine.dart';
+import '../../domain/query_engine.dart';
 import 'terminal_service.dart';
-import 'unit_converter.dart';
+import '../../domain/unit_converter.dart';
 
 /// 一次工具调用的产物。
 ///

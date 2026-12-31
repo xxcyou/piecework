@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/ui_providers.dart';
-import '../pages/record_edit_page.dart';
+import '../navigation.dart';
 import '../tour_keys.dart';
 import 'coach_tour.dart';
 
@@ -102,9 +102,7 @@ final List<Tutorial> tutorials = <Tutorial>[
     prepare: (context, ref) async {
       ref.read(tabIndexProvider.notifier).go(0);
       await Future<void>.delayed(const Duration(milliseconds: 250));
-      await Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(builder: (_) => const RecordEditPage()),
-      );
+      await ref.read(appNavigatorProvider).openRecordEditor(context);
     },
     steps: <CoachStep>[
       CoachStep(

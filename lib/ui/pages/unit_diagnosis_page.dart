@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/money.dart';
 import '../../data/models/piece_record.dart';
-import '../../data/services/unit_converter.dart';
+import '../../domain/unit_converter.dart';
 import '../../providers/records_providers.dart';
 import '../../providers/units_providers.dart';
 

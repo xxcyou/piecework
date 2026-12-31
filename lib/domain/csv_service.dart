@@ -5,7 +5,7 @@ import 'package:csv/csv.dart';
 
 import '../../core/format.dart';
 import '../../core/money.dart';
-import '../models/piece_record.dart';
+import '../data/models/piece_record.dart';
 
 /// CSV 导出（Excel / WPS / Numbers 直接可开）
 class CsvService {

@@ -3,7 +3,7 @@ import 'package:piecework/data/models/option_item.dart';
 import 'package:piecework/core/money.dart';
 import 'package:piecework/data/models/piece_record.dart';
 import 'package:piecework/data/models/record_filter.dart';
-import 'package:piecework/data/services/query_engine.dart';
+import 'package:piecework/domain/query_engine.dart';
 
 /// 「只记数量」的用户：型号 / 颜色 / 码数 / 单价都可能不知道。
 /// 这一组测试守住三件事：

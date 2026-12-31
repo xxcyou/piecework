@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../providers/terminal_providers.dart';
+import '../../data/models/terminal_session.dart';
 
 /// 聊天里的终端卡片。
 ///

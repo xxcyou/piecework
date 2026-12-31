@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
 import '../../core/money.dart';
-import '../../data/services/unit_converter.dart';
+import '../../domain/unit_converter.dart';
 
 /// 列表顶部的统计条：条数 / 总件数 / 总金额
 class StatBar extends StatelessWidget {

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/models/terminal_session.dart';
 import '../../core/format.dart';
 import '../../core/money.dart';
 import '../../data/models/chat_message.dart';
@@ -14,18 +15,14 @@ import '../../data/models/record_filter.dart';
 import '../../data/services/ai_tool_types.dart';
 import '../../data/services/photo_service.dart';
 import '../../data/models/operation_view.dart';
-import '../../data/services/record_codec.dart';
+import '../../domain/record_codec.dart';
 import '../../providers/chat_providers.dart';
-import '../../providers/terminal_providers.dart';
-import '../pages/report_draft_page.dart';
-import '../pages/record_edit_page.dart';
+import '../navigation.dart';
 import 'photo_thumb.dart';
 import 'terminal_card.dart';
 import '../../providers/db_providers.dart';
 import '../../providers/records_providers.dart';
 import '../../providers/ui_providers.dart';
-import '../pages/options_page.dart';
-import '../pages/units_page.dart';
 
 /// 对话气泡。
 ///
@@ -315,7 +312,7 @@ class AiMessageBubble extends ConsumerWidget {
                 (d) => _calcCard(context, ref, d)),
             ..._cards(context, ref, 'codes', 'code',
                 (d) => _codeCard(context, ref, d)),
-            ..._draftCards(context),
+            ..._draftCards(context, ref),
 
             _taskCard(context, ref),
             _askCard(context, ref),
@@ -511,7 +508,7 @@ class AiMessageBubble extends ConsumerWidget {
 
   /// 计算过程表：把「怎么算出来的」摊开
   /// 报表草稿卡：一行摘要 + 「查看报表」按钮（可导出图片）
-  List<Widget> _draftCards(BuildContext context) {
+  List<Widget> _draftCards(BuildContext context, WidgetRef ref) {
     final raw = _toolsMap()?['reportDrafts'];
     if (raw is! List || raw.isEmpty) return const <Widget>[];
     final scheme = Theme.of(context).colorScheme;
@@ -561,13 +558,10 @@ class AiMessageBubble extends ConsumerWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       textStyle: const TextStyle(fontSize: 11.5),
                     ),
-                    onPressed: () => Navigator.of(context).push<void>(
-                      MaterialPageRoute<void>(
-                        builder: (_) => ReportDraftPage(
-                          draft: d.map((k, v) => MapEntry('$k', v)),
+                    onPressed: () => ref.read(appNavigatorProvider).openReportDraft(
+                          context,
+                          d.map((k, v) => MapEntry('$k', v)),
                         ),
-                      ),
-                    ),
                     child: const Text('查看报表'),
                   ),
                 ],
@@ -1539,11 +1533,11 @@ class AiMessageBubble extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            _photoCards(context, photos),
+            _photoCards(context, ref, photos),
             for (final g in groups.skip(1))
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: _photoCards(context, g),
+                child: _photoCards(context, ref, g),
               ),
           ],
         ),
@@ -1987,6 +1981,7 @@ class AiMessageBubble extends ConsumerWidget {
   /// 图片卡片：横向滑一排，点开对应的记录
   Widget _photoCards(
     BuildContext context,
+    WidgetRef ref,
     List<Map<String, dynamic>> photos,
   ) {
     final scheme = Theme.of(context).colorScheme;
@@ -2033,12 +2028,9 @@ class AiMessageBubble extends ConsumerWidget {
               return InkWell(
                 borderRadius: BorderRadius.circular(10),
                 onTap: recordId > 0
-                    ? () => Navigator.of(context).push<void>(
-                          MaterialPageRoute<void>(
-                            builder: (_) =>
-                                RecordEditPage(recordId: recordId),
-                          ),
-                        )
+                    ? () => ref
+                        .read(appNavigatorProvider)
+                        .openRecordEditor(context, recordId: recordId)
                     : null,
                 child: SizedBox(
                   width: 96,
@@ -2161,13 +2153,9 @@ class AiMessageBubble extends ConsumerWidget {
         case 'settings':
           ref.read(tabIndexProvider.notifier).go(3);
         case 'units':
-          Navigator.of(context).push<void>(
-            MaterialPageRoute<void>(builder: (_) => const UnitsPage()),
-          );
+          ref.read(appNavigatorProvider).openUnits(context);
         case 'options':
-          Navigator.of(context).push<void>(
-            MaterialPageRoute<void>(builder: (_) => const OptionsPage()),
-          );
+          ref.read(appNavigatorProvider).openOptions(context);
       }
     }
   }

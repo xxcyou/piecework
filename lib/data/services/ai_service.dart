@@ -10,7 +10,7 @@ import '../models/pending_action.dart';
 import '../models/record_filter.dart';
 import 'ai_tool_types.dart';
 import 'ai_tools.dart';
-import 'query_engine.dart';
+import '../../domain/query_engine.dart';
 
 /// AI 接口配置（来自设置页）
 class AiConfig {

@@ -3,10 +3,10 @@ import 'package:piecework/core/money.dart';
 import 'package:piecework/data/models/pending_action.dart';
 import 'package:piecework/data/models/piece_record.dart';
 import 'package:piecework/data/models/unit_rule.dart';
-import 'package:piecework/data/services/unit_converter.dart';
+import 'package:piecework/domain/unit_converter.dart';
 import 'package:piecework/data/models/record_filter.dart';
-import 'package:piecework/data/services/csv_service.dart';
-import 'package:piecework/data/services/query_engine.dart';
+import 'package:piecework/domain/csv_service.dart';
+import 'package:piecework/domain/query_engine.dart';
 
 PieceRecord rec({
   String style = 'A1023',

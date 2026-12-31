@@ -6,6 +6,8 @@ import 'package:isar_community/isar.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
+import 'ui/app_navigator.dart';
+import 'ui/navigation.dart';
 import 'data/models/ai_provider.dart';
 import 'data/models/app_setting.dart';
 import 'data/models/chat_message.dart';
@@ -143,6 +145,8 @@ Future<void> main() async {
     ProviderScope(
       overrides: <Override>[
         isarProvider.overrideWithValue(isar),
+        // 页面跳转契约：widget 层只认 AppNavigator，不 import pages
+        appNavigatorProvider.overrideWithValue(const MaterialAppNavigator()),
       ],
       child: const PieceworkApp(),
     ),

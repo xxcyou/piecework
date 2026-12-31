@@ -4,7 +4,7 @@ import 'package:isar_community/isar.dart';
 
 import '../models/operation_log.dart';
 import '../models/piece_record.dart';
-import '../services/record_codec.dart';
+import '../../domain/record_codec.dart';
 
 /// 操作日志仓储 + 撤销引擎。
 ///

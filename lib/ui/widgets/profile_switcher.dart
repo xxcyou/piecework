@@ -7,7 +7,7 @@ import '../../providers/db_providers.dart';
 import '../../providers/license_providers.dart';
 import '../../providers/profile_providers.dart';
 import '../../providers/records_providers.dart';
-import '../pages/profiles_page.dart';
+import '../navigation.dart';
 import 'ai_lock.dart';
 import '../../core/avatars.dart';
 
@@ -148,9 +148,7 @@ Future<void> showProfileSwitcher(BuildContext context, WidgetRef ref) async {
             title: const Text('新建身份卡'),
             onTap: () async {
               Navigator.of(ctx).pop();
-              await Navigator.of(context).push<void>(
-                MaterialPageRoute<void>(builder: (_) => const ProfilesPage()),
-              );
+              await ref.read(appNavigatorProvider).openProfiles(context);
             },
           ),
           ListTile(
@@ -158,9 +156,7 @@ Future<void> showProfileSwitcher(BuildContext context, WidgetRef ref) async {
             title: const Text('管理身份卡'),
             onTap: () async {
               Navigator.of(ctx).pop();
-              await Navigator.of(context).push<void>(
-                MaterialPageRoute<void>(builder: (_) => const ProfilesPage()),
-              );
+              await ref.read(appNavigatorProvider).openProfiles(context);
             },
           ),
         ],

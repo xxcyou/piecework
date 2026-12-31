@@ -6,10 +6,10 @@ import 'package:piecework/data/models/unit_item.dart';
 import 'package:piecework/data/models/unit_rule.dart';
 import 'package:piecework/data/services/ai_tool_types.dart';
 import 'package:piecework/data/services/ai_tools.dart';
-import 'package:piecework/data/services/query_engine.dart';
-import 'package:piecework/data/services/record_text_parser.dart';
-import 'package:piecework/data/services/salary_summary.dart';
-import 'package:piecework/data/services/unit_converter.dart';
+import 'package:piecework/domain/query_engine.dart';
+import 'package:piecework/domain/record_text_parser.dart';
+import 'package:piecework/domain/salary_summary.dart';
+import 'package:piecework/domain/unit_converter.dart';
 
 class _Host implements AiToolHost {
   @override

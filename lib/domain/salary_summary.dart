@@ -1,4 +1,4 @@
-import '../models/piece_record.dart';
+import '../data/models/piece_record.dart';
 import 'unit_converter.dart';
 
 /// 财务模式下的「按型号汇总」一行。

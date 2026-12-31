@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:piecework/data/services/ai_service.dart';
 import 'package:piecework/data/services/ai_tool_types.dart';
 import 'package:piecework/data/services/linux_shell.dart';
+import 'package:piecework/data/models/terminal_session.dart';
 import 'package:piecework/providers/terminal_providers.dart';
 import 'package:piecework/ui/widgets/terminal_card.dart';
 

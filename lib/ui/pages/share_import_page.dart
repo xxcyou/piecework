@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/format.dart';
 import '../../data/services/backup_service.dart';
 import '../../data/services/crypto_worker.dart';
-import '../../data/services/secure_backup_service.dart';
 import '../../data/services/share_code_service.dart';
 import '../../data/services/share_history.dart';
 import '../../providers/db_providers.dart';

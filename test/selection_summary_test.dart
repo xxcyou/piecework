@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piecework/data/models/piece_record.dart';
 import 'package:piecework/data/models/unit_rule.dart';
-import 'package:piecework/data/services/selection_summary.dart';
-import 'package:piecework/data/services/unit_converter.dart';
+import 'package:piecework/domain/selection_summary.dart';
+import 'package:piecework/domain/unit_converter.dart';
 
 /// 多选汇总（金融相关，必须严格）
 void main() {

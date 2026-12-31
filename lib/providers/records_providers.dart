@@ -5,7 +5,7 @@ import '../data/models/operation_view.dart';
 import '../data/models/piece_record.dart';
 import '../data/models/record_filter.dart';
 import '../data/services/auto_backup_service.dart';
-import '../data/services/query_engine.dart';
+import '../domain/query_engine.dart';
 import 'db_providers.dart';
 import 'profile_providers.dart';
 import 'units_providers.dart';

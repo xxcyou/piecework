@@ -6,7 +6,7 @@ import '../../data/models/filter_preset.dart';
 import '../../data/models/option_item.dart';
 import '../../data/models/piece_record.dart';
 import '../../data/models/record_filter.dart';
-import '../../data/services/query_engine.dart';
+import '../../domain/query_engine.dart';
 import '../../providers/options_providers.dart';
 import '../../providers/presets_providers.dart';
 import '../../providers/records_providers.dart';

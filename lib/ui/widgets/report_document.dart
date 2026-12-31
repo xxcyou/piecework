@@ -6,8 +6,8 @@ import '../../core/money.dart';
 import '../../data/models/piece_record.dart';
 import '../../data/models/record_filter.dart';
 import '../../data/services/photo_service.dart';
-import '../../data/services/unit_converter.dart';
-import '../../data/services/salary_summary.dart';
+import '../../domain/unit_converter.dart';
+import '../../domain/salary_summary.dart';
 import '../../providers/units_providers.dart';
 
 /// 报表画布 —— 按「给别人看、能对账」的标准做。

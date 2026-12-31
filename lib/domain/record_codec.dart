@@ -1,6 +1,6 @@
 import 'package:isar_community/isar.dart';
 
-import '../models/piece_record.dart';
+import '../data/models/piece_record.dart';
 
 /// 记录 ↔ JSON。操作日志的快照、备份都靠它。
 class RecordCodec {
@@ -8,6 +8,8 @@ class RecordCodec {
 
   static Map<String, dynamic> toJson(PieceRecord r) => <String, dynamic>{
         'id': r.id,
+        'profileId': r.profileId,
+        'isExpense': r.isExpense,
         'styleModel': r.styleModel,
         'color': r.color,
         'size': r.size,
@@ -27,6 +29,8 @@ class RecordCodec {
     final r = PieceRecord();
     final id = _int(m['id']);
     r.id = id == 0 ? Isar.autoIncrement : id;
+    r.profileId = _int(m['profileId']);
+    r.isExpense = m['isExpense'] == true;
     r.styleModel = _str(m['styleModel']);
     r.color = _str(m['color']);
     r.size = _str(m['size']);
